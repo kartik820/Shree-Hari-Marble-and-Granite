@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+
+Sitemap: https://shree-hari-tiles-marble.vercel.app/sitemap.xml
