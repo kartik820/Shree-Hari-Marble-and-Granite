@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Dashboard | Shree Hari Tiles & Marble</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<header class="admin-header">
+    <div>
+        <h2>SHREE HARI</h2>
+        <p>Tiles & Marble — Admin Panel</p>
+    </div>
+    <button id="logoutBtn" class="logout-btn" hidden>Logout</button>
+</header>
+
+<main class="admin-container">
+
+    <!-- LOGIN -->
+    <section id="loginSection" class="panel login-panel">
+        <h1>Admin Login</h1>
+        <p>Sign in using your authorized owner account.</p>
+
+        <form id="loginForm">
+            <label>Email</label>
+            <input type="email" id="loginEmail" required>
+
+            <label>Password</label>
+            <input type="password" id="loginPassword" required>
+
+            <button type="submit" class="primary-btn">Login</button>
+            <p id="loginMessage" class="message"></p>
+        </form>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboardSection" hidden>
+
+        <div class="welcome-row">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Manage your public product catalogue.</p>
+            </div>
+            <span class="admin-status">Authorized Admin</span>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <!-- CATEGORY MANAGEMENT -->
+            <section class="panel">
+                <h2>Product Categories</h2>
+
+                <form id="categoryForm">
+                    <input type="hidden" id="categoryId">
+
+                    <label>Category Name (English)</label>
+                    <input id="categoryNameEn" required>
+
+                    <label>Category Name (Gujarati)</label>
+                    <input id="categoryNameGu">
+
+                    <label>Description (English)</label>
+                    <textarea id="categoryDescriptionEn"></textarea>
+
+                    <label>Description (Gujarati)</label>
+                    <textarea id="categoryDescriptionGu"></textarea>
+
+                    <label>Category Photo</label>
+                    <input type="file" id="categoryImage" accept="image/*">
+
+                    <div class="form-actions">
+                        <button class="primary-btn" type="submit">Save Category</button>
+                        <button class="secondary-btn" type="button" id="resetCategory">Clear</button>
+                    </div>
+                    <p id="categoryMessage" class="message"></p>
+                </form>
+
+                <h3>Existing Categories</h3>
+                <div id="categoryList"></div>
+            </section>
+
+            <!-- VARIETY MANAGEMENT -->
+            <section class="panel">
+                <h2>Product Varieties</h2>
+
+                <form id="varietyForm">
+                    <input type="hidden" id="varietyId">
+
+                    <label>Select Category</label>
+                    <select id="varietyCategory" required>
+                        <option value="">Select Category</option>
+                    </select>
+
+                    <label>Variety Name (English)</label>
+                    <input id="varietyNameEn" required>
+
+                    <label>Variety Name (Gujarati)</label>
+                    <input id="varietyNameGu">
+
+                    <label>Description (English)</label>
+                    <textarea id="varietyDescriptionEn"></textarea>
+
+                    <label>Description (Gujarati)</label>
+                    <textarea id="varietyDescriptionGu"></textarea>
+
+                    <label>Colour</label>
+                    <input id="varietyColour">
+
+                    <label>Size</label>
+                    <input id="varietySize">
+
+                    <label>Thickness</label>
+                    <input id="varietyThickness">
+
+                    <label>Finish</label>
+                    <input id="varietyFinish">
+
+                    <label>Variety Photo</label>
+                    <input type="file" id="varietyImage" accept="image/*">
+
+                    <div class="form-actions">
+                        <button class="primary-btn" type="submit">Save Variety</button>
+                        <button class="secondary-btn" type="button" id="resetVariety">Clear</button>
+                    </div>
+                    <p id="varietyMessage" class="message"></p>
+                </form>
+
+                <h3>Existing Varieties</h3>
+                <div id="varietyList"></div>
+            </section>
+
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/admin.js"></script>
+
+</body>
+</html>
