@@ -1,0 +1,7 @@
+﻿User-agent: *
+Allow: /
+
+Disallow: /admin.html
+
+Sitemap: https://shree-hari-marble-and-granite.vercel.app/sitemap.xml
+
