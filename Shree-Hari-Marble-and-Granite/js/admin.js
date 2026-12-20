@@ -1,7 +1,7 @@
 const db = window.supabaseClient;
 
 if (!db) {
-    alert("Supabase client not initialized. Check js/supabase.js and admin.html script paths.");
+    document.getElementById("loginMessage").textContent = "Cannot connect. Check your internet connection and reload.";
     throw new Error("Supabase client is undefined.");
 }
 
@@ -40,25 +40,12 @@ function showDashboard() {
     logoutBtn.hidden = false;
 }
 
-async function checkAdmin(user) {
-    const { data, error } = await db
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (error || !data) {
-        await db.auth.signOut();
-        showLogin();
-        message(
-            "loginMessage",
-            "This account is not authorized as an admin.",
-            true
-        );
-        return false;
-    }
-
-    return true;
+async function isAdmin(user) {
+    if (!user?.id) return false;
+    const { data, error } = await db.from("admin_users")
+        .select("user_id").eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    return data?.user_id === user.id;
 }
 
 async function uploadImage(file, folder) {
@@ -309,7 +296,7 @@ document.addEventListener("click", async event => {
             $("categoryDescriptionEn").value = item.description_en || "";
             $("categoryDescriptionGu").value = item.description_gu || "";
 
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            $("categoryNameEn").focus();
         }
 
         if (button.dataset.deleteCategory) {
@@ -340,7 +327,7 @@ document.addEventListener("click", async event => {
             $("varietyThickness").value = item.thickness || "";
             $("varietyFinish").value = item.finish || "";
 
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            $("varietyNameEn").focus();
         }
 
         if (button.dataset.deleteVariety) {
@@ -361,47 +348,190 @@ document.addEventListener("click", async event => {
 });
 
 
-// LOGIN
-
+// Admin access
+const access = window.adminAuth;
+const recoveryURL = "https://shreeharimarbleandgranite.vercel.app/admin.html";
+let mode = "login";
+let busy = false;
+const notice = (text, error = false) => message("loginMessage", text, error);
+function lock(active) {
+    busy = active;
+    loginSection.setAttribute("aria-busy", String(active));
+    loginSection.querySelectorAll("button,input").forEach(el => el.disabled = active);
+    $("loginPassword").disabled = active || mode !== "login";
+    $("loginEmail").disabled = active || mode === "change";
+    $("remember").disabled = active || !access.available;
+    $("forgot").disabled = active || !access.available;
+}
+function screen(next) {
+    mode = next;
+    showLogin();
+    $("loginForm").hidden = next === "change";
+    $("newPasswordForm").hidden = next !== "change";
+    $("credentials").hidden = next !== "login";
+    $("backLogin").hidden = next === "login";
+    $("loginPassword").value = "";
+    $("newPasswordForm").reset();
+    for (const b of document.querySelectorAll("[data-reveal]")) {
+        $(b.dataset.reveal).type = "password";
+        b.textContent = "Show";
+    }
+    const [title, hint] = {
+        login: ["Admin login", "Sign in to manage your products and photos."],
+        request: ["Forgot password?", "Enter your admin email. Open the newest reset link on this device in the same browser."],
+        change: ["Choose a new password", "Use at least 12 characters. Choose a password you do not use anywhere else."]
+    }[next];
+    $("authTitle").textContent = title;
+    $("authHint").textContent = hint;
+    $("submitLogin").textContent = next === "request" ? "Send reset link" : "Sign in";
+    notice("");
+    lock(busy);
+}
+for (const b of document.querySelectorAll("[data-reveal]")) {
+    b.addEventListener("click", () => {
+        const field = $(b.dataset.reveal);
+        field.type = field.type === "password" ? "text" : "password";
+        b.textContent = field.type === "password" ? "Show" : "Hide";
+    });
+}
+$("forgot").onclick = () => {
+    screen("request");
+    $("loginEmail").focus();
+};
+$("backLogin").onclick = async () => {
+    if (access.recovery) {
+        lock(true);
+        try { await db.auth.signOut({scope:"local"}); }
+        finally { location.reload(); }
+        return;
+    }
+    screen("login");
+    $("loginEmail").focus();
+};
+async function openDashboard() {
+    const {data, error} = await db.auth.getUser();
+    if (error || !await isAdmin(data?.user)) throw new Error("Access denied");
+    await refreshDashboard();
+    showDashboard();
+}
+async function discardSession() {
+    try { await db.auth.signOut({scope:"local"}); }
+    catch { /* Local cleanup is required even when offline. */ }
+    finally { access.clear(); }
+}
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
-
-    message("loginMessage", "Signing in...");
-
+    if (busy || mode === "change") return;
+    const email = $("loginEmail").value.trim();
+    const save = $("remember").checked;
+    lock(true);
     try {
-        const { data, error } = await db.auth.signInWithPassword({
-            email: $("loginEmail").value.trim(),
-            password: $("loginPassword").value
+        if (mode === "request") {
+            notice("Requesting a link…");
+            const {error} = await db.auth.resetPasswordForEmail(email, {redirectTo:recoveryURL});
+            if (error) {
+                notice(error.status === 429 ? "Too many requests. Please wait before trying again." :
+                    "Could not request a link. Check your connection or contact the site owner.", true);
+                return;
+            }
+            notice("If the address is eligible, check your inbox and spam folder. Use the latest link in this browser.");
+            return;
+        }
+        notice("Checking access…");
+        access.remember(save);
+        const {data, error} = await db.auth.signInWithPassword({
+            email, password:$("loginPassword").value
         });
-
-        $("loginPassword").value = "";
-        if (error) throw new Error("Sign-in failed. Check your details and try again.");
-
-        const authorized = await checkAdmin(data.user);
-        if (!authorized) return;
-
-        showDashboard();
-        await refreshDashboard();
-
-    } catch (error) {
-        message("loginMessage", error.message, true);
-    }
-});
-
-
-// LOGOUT
-
-logoutBtn.addEventListener("click", async () => {
-    showLogin();
-    try {
-        await db.auth.signOut({ scope: "local" });
+        if (error || !data?.session) throw new Error("Sign-in failed");
+        await openDashboard();
+    } catch {
+        if (mode === "login") await discardSession();
+        notice(mode === "login" ? "Sign-in failed. Check your details and admin access." :
+            "Unable to request a link. Please try again later.", true);
     } finally {
-        location.reload();
+        $("loginPassword").value = "";
+        $("loginPassword").type = "password";
+        document.querySelector('[data-reveal="loginPassword"]').textContent = "Show";
+        lock(false);
     }
 });
 
-
-// Always show the login form when the admin page is opened.
-// The user must explicitly submit the login form to enter the dashboard.
-showLogin();
-
+$("newPasswordForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (mode !== "change" || busy) return;
+    const password = $("newPassword").value;
+    if (password.length < 12 || password !== $("confirmPassword").value) {
+        notice("Enter the same password of at least 12 characters twice.", true);
+        return;
+    }
+    lock(true);
+    notice("Updating password…");
+    try {
+        const {error} = await db.auth.updateUser({password});
+        if (error) {
+            notice("Choose a different password or request a new reset link.", true);
+            return;
+        }
+        $("newPasswordForm").reset();
+        let revoked = false;
+        try { revoked = !(await db.auth.signOut({scope:"global"})).error; } catch {}
+        access.clear();
+        try {
+            sessionStorage.setItem("shree-hari-reset-result", revoked ? "done" : "local");
+        } catch { /* Session may be unavailable in a private window. */ }
+        location.reload();
+    } catch {
+        notice("Could not update the password. Request a fresh link if needed.", true);
+    } finally { lock(false); }
+});
+logoutBtn.addEventListener("click", async () => {
+    logoutBtn.disabled = true;
+    showLogin();
+    lock(true);
+    try { await discardSession(); } finally { location.reload(); }
+});
+window.addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
+window.addEventListener("storage", e => {
+    if ((e.key === adminKey || e.key === null) && !e.newValue && !dashboardSection.hidden) location.reload();
+});
+db.auth.onAuthStateChange(event => {
+    if (event === "SIGNED_OUT" && !dashboardSection.hidden) location.reload();
+});
+async function startAdmin() {
+    lock(true);
+    screen("login");
+    $("remember").checked = false;
+    try {
+        if (access.recovery) {
+            notice("Checking the reset link…");
+            if (!access.code || !access.available) throw new Error("Invalid link");
+            const {data,error} = await db.auth.exchangeCodeForSession(access.code);
+            if (error || !data?.session || !await isAdmin(data.user)) throw new Error("Invalid link");
+            screen("change");
+            return;
+        }
+        if (!access.available) {
+            notice("Browser storage is disabled. Enable it to remember this device or reset a password.", true);
+        }
+        if (access.available) {
+            const result = sessionStorage.getItem("shree-hari-reset-result");
+            sessionStorage.removeItem("shree-hari-reset-result");
+            if (result) notice(result === "done" ? "Password updated. Sign in with your new password." :
+                "Password updated. Sign out other devices manually.", result !== "done");
+        }
+        const {data,error} = await db.auth.getSession();
+        if (error) throw error;
+        if (data?.session) await openDashboard();
+    } catch {
+        if (access.recovery) {
+            try { await db.auth.signOut({scope:"local"}); } catch {}
+            screen("request");
+            notice("This link is invalid or expired. Request a new link and open it in the same browser.", true);
+        } else {
+            await discardSession();
+            screen("login");
+            notice("Could not verify your saved session. Sign in again.", true);
+        }
+    } finally { lock(false); }
+}
+startAdmin();

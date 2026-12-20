@@ -730,7 +730,7 @@ const byId = id => document.getElementById(id);
 const field = byId("findStone"), choice = byId("item");
 const displayName = row => translatedValue(row.name_en,row.name_gu);
 function actions(row) {
-    const hasPhoto = row.image_path || row.image || Object.hasOwn(varietyImageFallbacks,normalizeKey(row.name_en));
+    const hasPhoto = row.image_path || row.image || Object.prototype.hasOwnProperty.call(varietyImageFallbacks,normalizeKey(row.name_en));
     return '<div class="actions">' + (hasPhoto ? '<button data-action="photo">'+getText("enlarge")+'</button>' : "") +
         '<button data-action="share">'+getText("share")+'</button><button data-action="quote">'+getText("quote")+'</button></div>';
 }
@@ -785,7 +785,7 @@ productsGrid.addEventListener("click",async event=>{
         case "quote": openQuote(card.id);break;
         case "photo": {
             const photo=card.querySelector(":scope > summary img");
-            if(!photo) return;
+            if(!photo) { button.disabled=true; return; }
             large.classList.remove("magnified");
             byId("zoom").textContent="2×";
             large.src=photo.currentSrc || photo.src;
