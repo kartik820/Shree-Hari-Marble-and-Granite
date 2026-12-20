@@ -64,18 +64,24 @@ async function checkAdmin(user) {
 async function uploadImage(file, folder) {
     if (!file) return null;
 
-    if (!file.type.startsWith("image/")) {
-        throw new Error("Please select an image file.");
+    const extensions = new Map([
+        ["image/jpeg", "jpg"], ["image/png", "png"],
+        ["image/webp", "webp"], ["image/avif", "avif"]
+    ]);
+    const safeExtension = extensions.get(file.type);
+    if (!safeExtension || !file.size || file.size > 5 * 1024 * 1024) {
+        throw new Error("Choose a JPG, PNG, WebP or AVIF image up to 5 MB.");
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-        throw new Error("Image size must be 5 MB or less.");
+    const preview = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+        preview.src = url;
+        await preview.decode();
+    } catch {
+        throw new Error("This image could not be opened.");
+    } finally {
+        URL.revokeObjectURL(url);
     }
-
-    const extension = file.name.split(".").pop().toLowerCase();
-    const safeExtension = /^[a-z0-9]+$/.test(extension)
-        ? extension
-        : "jpg";
 
     const path = `${folder}/${crypto.randomUUID()}.${safeExtension}`;
 
@@ -127,8 +133,8 @@ async function loadCategories() {
                 <small>${escapeHTML(category.name_gu || "")}</small>
             </div>
             <div class="record-actions">
-                <button class="edit-btn" data-edit-category="${category.id}">Edit</button>
-                <button class="delete-btn" data-delete-category="${category.id}">Delete</button>
+                <button class="edit-btn" data-edit-category="${escapeHTML(category.id)}">Edit</button>
+                <button class="delete-btn" data-delete-category="${escapeHTML(category.id)}">Delete</button>
             </div>
         `;
 
@@ -162,8 +168,8 @@ async function loadVarieties() {
                 <small>${escapeHTML(variety.categories?.name_en || "")}</small>
             </div>
             <div class="record-actions">
-                <button class="edit-btn" data-edit-variety="${variety.id}">Edit</button>
-                <button class="delete-btn" data-delete-variety="${variety.id}">Delete</button>
+                <button class="edit-btn" data-edit-variety="${escapeHTML(variety.id)}">Edit</button>
+                <button class="delete-btn" data-delete-variety="${escapeHTML(variety.id)}">Delete</button>
             </div>
         `;
 
@@ -365,7 +371,8 @@ $("loginForm").addEventListener("submit", async event => {
             password: $("loginPassword").value
         });
 
-        if (error) throw error;
+        $("loginPassword").value = "";
+        if (error) throw new Error("Sign-in failed. Check your details and try again.");
 
         const authorized = await checkAdmin(data.user);
         if (!authorized) return;
@@ -382,8 +389,12 @@ $("loginForm").addEventListener("submit", async event => {
 // LOGOUT
 
 logoutBtn.addEventListener("click", async () => {
-    await db.auth.signOut();
     showLogin();
+    try {
+        await db.auth.signOut({ scope: "local" });
+    } finally {
+        location.reload();
+    }
 });
 
 

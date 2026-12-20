@@ -7,7 +7,6 @@ if (!window.supabase) {
 
 window.supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
+    SUPABASE_PUBLISHABLE_KEY,
+    { auth: { persistSession: false, detectSessionInUrl: false } }
 );
-
-console.log("Supabase connected:", !!window.supabaseClient);
