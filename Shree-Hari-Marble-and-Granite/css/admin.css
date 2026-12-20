@@ -232,3 +232,68 @@ select:focus {
         flex-direction: column;
     }
 }
+
+/* Account access and responsive dashboard */
+[hidden] {display:none!important}
+:root{--ink:#171713;--gold:#e2c483;--bronze:#755221;--paper:#faf9f5}
+body{min-height:100vh;background:var(--paper);color:var(--ink)}
+.admin-header{padding:14px max(4%,(100% - 1200px)/2);gap:16px;border-bottom:1px solid #a88a52;flex-wrap:wrap}
+.wordmark,.store-link{display:inline-flex;align-items:center;text-decoration:none;color:#fff}
+.wordmark{font-weight:700;letter-spacing:.06em;gap:10px;line-height:1.35}
+.wordmark img{object-fit:contain}
+.wordmark small{display:block;color:var(--gold);font-size:10px;letter-spacing:.16em}
+.store-link{margin-left:auto;font-size:14px;min-height:44px;color:var(--gold)}
+.store-link:hover{text-decoration:underline}
+.admin-container{width:min(1200px,92%);margin:clamp(24px,6vh,78px) auto}
+#loginSection{display:grid;grid-template-columns:43fr 57fr;max-width:940px;margin:auto;border:1px solid #ded7c9;background:white;border-radius:20px;overflow:hidden;box-shadow:0 22px 64px #46381b14}
+.stone-panel{display:flex;flex-direction:column;justify-content:space-between;padding:36px;color:#fff;min-height:528px;background:linear-gradient(180deg,#15130ec7,transparent 50%,#0d0c09f2),url('../images/granite.webp') center / cover,#191b18}
+.stone-panel>span,.kicker{font-size:11px;font-weight:bold;letter-spacing:.19em}
+.stone-panel>span{color:#f4d99c}
+.stone-panel>div{font:24px Georgia,serif;color:#f4d99c}
+.stone-panel p{font:46px/1.2 Georgia,serif;color:#fff}
+.stone-panel p:before{display:block;content:"";width:44px;height:2px;background:var(--gold);margin-bottom:18px}
+.access{padding:clamp(26px,4vw,56px);min-width:0;align-self:center}
+.kicker{color:var(--bronze)}
+.access h1{margin:12px 0 8px;font:normal clamp(32px,3.2vw,42px)/1.12 Georgia,serif;letter-spacing:-.025em}
+#authHint{color:#5f5b52;font-size:15px;margin-bottom:20px;line-height:1.5}
+.access form{gap:7px}
+.access label,.access button{font-size:14px}
+.access input:not([type=checkbox]){height:48px;padding:10px 13px;border:1px solid #bcb4a6;border-radius:8px;min-width:0;font-size:16px}
+.access input:focus{border-color:#785319;outline:3px solid #d9bc7655}
+button,a,input{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #ad792a;outline-offset:3px}
+.access button{min-height:44px;cursor:pointer;font-weight:600}
+.access button:not(.primary-btn){background:none;border:0;color:var(--bronze)}
+.access button:not(.primary-btn):hover{text-decoration:underline}
+.access .primary-btn{margin-top:16px;border-radius:8px;min-height:49px;background:var(--ink);color:#f9e2ad;font-size:16px}
+.access .primary-btn:hover{background:#383326}
+button:disabled{opacity:.58;cursor:wait}
+.password-wrap{position:relative;margin-top:6px}
+.password-wrap input[type]{padding-right:74px!important}
+.password-wrap button{position:absolute;right:4px;top:2px;width:64px}
+.auth-options,.auth-options label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.auth-options{justify-content:space-between;margin-top:8px}
+.auth-options label{min-height:44px;cursor:pointer;font-weight:500;margin:0}
+.auth-options input{width:18px;height:18px;accent-color:var(--bronze)}
+#deviceHint{display:block;color:#605e54;font-size:13px}
+#loginMessage{font-size:14px;line-height:1.45}
+#loginMessage:empty{display:none}
+.panel{min-width:0;border-radius:12px}
+.panel input,.panel select,.panel textarea{min-width:0;font-size:16px}
+.record-actions button,.form-actions button,.logout-btn{min-height:44px}
+.record{flex-wrap:wrap}
+@media(max-width:760px){
+    .admin-header{gap:8px;padding:10px 4%}
+    .wordmark{font-size:14px;gap:6px}
+    .wordmark small{font-size:8px}
+    .wordmark img{width:40px;height:40px}
+    .store-link{font-size:13px}
+    #loginSection{display:block;max-width:500px;border-radius:14px}
+    .access{padding:26px clamp(18px,5vw,32px)}
+    .stone-panel{min-height:0;padding:18px 24px;background-position:center 44%}
+    .stone-panel>span{padding:3px 8px;background:#131410e0;align-self:flex-start;border-radius:4px}
+    .stone-panel>div{display:none}
+    .admin-container{margin-top:22px}
+    .auth-options{gap:0 8px}
+    .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+}

@@ -5,36 +5,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" href="images/logo.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
     <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
 
 <header class="admin-header">
-    <div>
-        <h2>SHREE HARI</h2>
-        <p>Marble and Granite — Admin Panel</p>
-    </div>
+    <a href="/" class="wordmark"><img src="images/logo.png" alt="" width="50" height="50">
+        <span>SHREE HARI<small>MARBLE AND GRANITE</small></span></a>
+    <a class="store-link" href="/">View website ↗</a>
     <button id="logoutBtn" class="logout-btn" hidden>Logout</button>
 </header>
 
 <main class="admin-container">
 
-    <!-- LOGIN -->
-    <section id="loginSection" class="panel login-panel">
-        <h1>Admin Login</h1>
-        <p>Sign in using your authorized owner account.</p>
-
-        <form id="loginForm">
-            <label>Email</label>
-            <input type="email" id="loginEmail" required>
-
-            <label>Password</label>
-            <input type="password" id="loginPassword" required>
-
-            <button type="submit" class="primary-btn">Login</button>
-            <p id="loginMessage" class="message"></p>
-        </form>
+    <section id="loginSection" aria-labelledby="authTitle">
+        <div class="stone-panel" aria-hidden="true">
+            <span>BOTAD &nbsp; / &nbsp; GUJARAT</span>
+            <div><p>Shree Hari</p>Marble &amp; Granite</div>
+        </div>
+        <div class="access">
+            <p class="kicker">CATALOGUE ADMIN</p>
+            <h1 id="authTitle" tabindex="-1">Admin login</h1>
+            <p id="authHint">Sign in to manage your products and photos.</p>
+            <form id="loginForm" method="post">
+                <label for="loginEmail">Email address</label>
+                <input type="email" id="loginEmail" autocomplete="username" inputmode="email" required>
+                <div id="credentials">
+                    <label for="loginPassword">Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="loginPassword" autocomplete="current-password" required>
+                        <button type="button" data-reveal="loginPassword" aria-controls="loginPassword">Show</button>
+                    </div>
+                    <div class="auth-options">
+                        <label for="remember"><input type="checkbox" id="remember" autocomplete="off" aria-describedby="deviceHint">Remember me</label>
+                        <button type="button" id="forgot">Forgot password?</button>
+                    </div>
+                    <small id="deviceHint">Only use this on a device you trust.</small>
+                </div>
+                <button id="submitLogin" type="submit" class="primary-btn" disabled>Sign in</button>
+            </form>
+            <form id="newPasswordForm" method="post" hidden>
+                <label for="newPassword">New password</label>
+                <div class="password-wrap">
+                    <input type="password" id="newPassword" autocomplete="new-password" minlength="12" required>
+                    <button type="button" data-reveal="newPassword" aria-controls="newPassword">Show</button>
+                </div>
+                <label for="confirmPassword">Confirm new password</label>
+                <input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" required>
+                <button type="submit" class="primary-btn">Update password</button>
+            </form>
+            <button type="button" id="backLogin" hidden>← Back to sign in</button>
+            <p id="loginMessage" role="status" aria-live="polite" class="message">Connecting…</p>
+            <noscript>Enable JavaScript to sign in.</noscript>
+        </div>
     </section>
 
     <!-- DASHBOARD -->
@@ -57,26 +83,26 @@
                 <form id="categoryForm">
                     <input type="hidden" id="categoryId">
 
-                    <label>Category Name (English)</label>
+                    <label for="categoryNameEn">Category Name (English)</label>
                     <input id="categoryNameEn" required>
 
-                    <label>Category Name (Gujarati)</label>
+                    <label for="categoryNameGu">Category Name (Gujarati)</label>
                     <input id="categoryNameGu">
 
-                    <label>Description (English)</label>
+                    <label for="categoryDescriptionEn">Description (English)</label>
                     <textarea id="categoryDescriptionEn"></textarea>
 
-                    <label>Description (Gujarati)</label>
+                    <label for="categoryDescriptionGu">Description (Gujarati)</label>
                     <textarea id="categoryDescriptionGu"></textarea>
 
-                    <label>Category Photo</label>
+                    <label for="categoryImage">Category Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="categoryImage" accept="image/jpeg,image/png,image/webp,image/avif">
 
                     <div class="form-actions">
                         <button class="primary-btn" type="submit">Save Category</button>
                         <button class="secondary-btn" type="button" id="resetCategory">Clear</button>
                     </div>
-                    <p id="categoryMessage" class="message"></p>
+                    <p id="categoryMessage" class="message" role="status"></p>
                 </form>
 
                 <h3>Existing Categories</h3>
@@ -90,43 +116,43 @@
                 <form id="varietyForm">
                     <input type="hidden" id="varietyId">
 
-                    <label>Select Category</label>
+                    <label for="varietyCategory">Select Category</label>
                     <select id="varietyCategory" required>
                         <option value="">Select Category</option>
                     </select>
 
-                    <label>Variety Name (English)</label>
+                    <label for="varietyNameEn">Variety Name (English)</label>
                     <input id="varietyNameEn" required>
 
-                    <label>Variety Name (Gujarati)</label>
+                    <label for="varietyNameGu">Variety Name (Gujarati)</label>
                     <input id="varietyNameGu">
 
-                    <label>Description (English)</label>
+                    <label for="varietyDescriptionEn">Description (English)</label>
                     <textarea id="varietyDescriptionEn"></textarea>
 
-                    <label>Description (Gujarati)</label>
+                    <label for="varietyDescriptionGu">Description (Gujarati)</label>
                     <textarea id="varietyDescriptionGu"></textarea>
 
-                    <label>Colour</label>
+                    <label for="varietyColour">Colour</label>
                     <input id="varietyColour">
 
-                    <label>Size</label>
+                    <label for="varietySize">Size</label>
                     <input id="varietySize">
 
-                    <label>Thickness</label>
+                    <label for="varietyThickness">Thickness</label>
                     <input id="varietyThickness">
 
-                    <label>Finish</label>
+                    <label for="varietyFinish">Finish</label>
                     <input id="varietyFinish">
 
-                    <label>Variety Photo</label>
+                    <label for="varietyImage">Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="varietyImage" accept="image/jpeg,image/png,image/webp,image/avif">
 
                     <div class="form-actions">
                         <button class="primary-btn" type="submit">Save Variety</button>
                         <button class="secondary-btn" type="button" id="resetVariety">Clear</button>
                     </div>
-                    <p id="varietyMessage" class="message"></p>
+                    <p id="varietyMessage" class="message" role="status"></p>
                 </form>
 
                 <h3>Existing Varieties</h3>
@@ -143,3 +169,4 @@
 
 </body>
 </html>
+
