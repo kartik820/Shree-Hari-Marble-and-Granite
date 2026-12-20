@@ -3,5 +3,5 @@ Allow: /
 
 Disallow: /admin.html
 
-Sitemap: https://shree-hari-marble-and-granite.vercel.app/sitemap.xml
+Sitemap: https://shreeharimarbleandgranite.vercel.app/sitemap.xml
 
