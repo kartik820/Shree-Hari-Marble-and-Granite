@@ -6,7 +6,7 @@ const translations = {
         navAbout: "About Us",
         navContact: "Contact",
         heroEyebrow: "QUALITY • TRUST • EXPERIENCE",
-        heroTitle: "Bringing Natural Beauty to Your Spaces",
+        heroTitle: "Marble & granite for your space",
         heroDescription: "Discover quality Marble, Granite, Green Marble, Kota Stone and Artificial Marble at reasonable market prices.",
         exploreProducts: "Explore Products",
         callUs: "Call Us",
@@ -178,9 +178,11 @@ const translations = {
 
 // LANGUAGE STATE
 
-let currentLanguage = localStorage.getItem("shreeHariLanguage") || "en";
+let currentLanguage = "en";
+try { currentLanguage = localStorage.getItem("shreeHariLanguage") || "en"; } catch {}
 
-if (!translations[currentLanguage]) {
+
+if (!["en","gu"].includes(currentLanguage)) {
     currentLanguage = "en";
 }
 
@@ -382,7 +384,7 @@ function renderVarietyDetails(variety) {
         .map(field => `
             <li>
                 <strong>${escapeHTML(field.label)}</strong>
-                <span>${escapeHTML(field.value)}</span>
+                <span>${escapeHTML(spec(field.value))}</span>
             </li>
         `)
         .join("");
@@ -456,7 +458,7 @@ function renderVarieties(category) {
                     varietyImageFallbacks[normalizeKey(variety.name_en)] || "";
 
                 return `
-                    <details class="variety-card">
+                    <details class="variety-card" id="v-${escapeHTML(variety.id)}">
 
                         <summary>
                             ${imageHTML(
@@ -472,6 +474,7 @@ function renderVarieties(category) {
                             </div>
                         </summary>
 
+                        ${actions(variety)}
                         ${renderVarietyDetails(variety)}
 
                     </details>
@@ -491,13 +494,10 @@ function renderCategory(category, index) {
         category.name_gu
     );
 
-    const description = translatedValue(
-        category.description_en,
-        category.description_gu
-    );
+    const description = translatedValue(category.description_en, category.description_gu) || translatedValue(category.defaults?.description_en, category.defaults?.description_gu);
 
     return `
-        <details class="product-card">
+        <details class="product-card" id="p-${escapeHTML(category.slug || category.id)}">
 
             <summary class="product-summary">
 
@@ -526,6 +526,7 @@ function renderCategory(category, index) {
 
             </summary>
 
+            ${actions(category)}
             ${renderVarieties(category)}
 
         </details>
@@ -533,48 +534,28 @@ function renderCategory(category, index) {
 }
 
 
-// STATIC CATEGORY FALLBACK
-
-function renderStaticCategories() {
-    return categoryConfig.map((category, index) => ({
-        ...category,
-        id: `static-${category.slug}`,
-        image_path: null
-    })).map(renderCategory).join("");
-}
-
-
-// RENDER ALL CATEGORIES
+// The database controls visibility. Defaults only supply missing copy or images.
 
 function renderDynamicProducts() {
-    if (!productsGrid) return;
-
-    if (!catalogueLoaded) return;
-
-    const categories = categoryConfig.map(config => {
-        const databaseCategory = dynamicCategories.find(
-            item => normalizeKey(item.slug) === config.slug
-        );
-
-        if (!databaseCategory) {
-            return {
-                ...config,
-                id: `static-${config.slug}`,
-                image_path: null
-            };
-        }
-
-        return {
-            ...config,
-            ...databaseCategory
-        };
+    if (!productsGrid || !catalogueLoaded) return;
+    const opened = new Set([...productsGrid.querySelectorAll("details[open]")].map(d => d.id));
+    const categories = dynamicCategories.map(row => {
+        const defaults = categoryConfig.find(c => c.slug === row.slug);
+        return { ...row, defaults, image: defaults?.image };
     });
-
-    productsGrid.innerHTML = categories
-        .map((category, index) => renderCategory(category, index))
-        .join("");
+    productsGrid.innerHTML = categories.map(renderCategory).join("");
+    productsGrid.querySelectorAll("details").forEach(d => { d.open = opened.has(d.id); });
+    const list = byId("catalogueSchema");
+    list.textContent = JSON.stringify({
+        "@context":"https://schema.org","@type":"ItemList",name:getText("productsTitle"),
+        itemListElement: categories.map((row,index)=>({
+            "@type":"ListItem",position:index+1,name:displayName(row),
+            url:document.querySelector('link[rel="canonical"]').href+"#p-"+encodeURIComponent(row.slug || row.id)
+        }))
+    });
+    populateTools(categories);
+    filterCards();
 }
-
 
 // LOAD DATABASE CATALOGUE
 
@@ -612,8 +593,8 @@ async function loadPublicCatalogue() {
         );
 
         catalogueLoaded = true;
-
         renderDynamicProducts();
+        revealLink();
 
         console.log("Public catalogue loaded successfully.");
 
@@ -647,6 +628,7 @@ function setLanguage(language) {
     });
 
     document.querySelectorAll(".lang-btn").forEach(button => {
+        button.setAttribute("aria-pressed",String(button.dataset.lang === language));
         button.classList.toggle(
             "active",
             button.dataset.lang === language
@@ -660,6 +642,8 @@ function setLanguage(language) {
     }
 
     renderDynamicProducts();
+    updateLabels();
+    calculate();
 }
 
 
@@ -707,7 +691,183 @@ window.addEventListener("scroll", updateActiveNavigation);
 window.addEventListener("load", updateActiveNavigation);
 
 
-// INITIALIZE
-
+// Display strings shared by catalogue tools and static sections.
+const labels = {
+    experience:["15 years of experience","15 વર્ષનો અનુભવ"], services:["Cutting & polishing","કટિંગ અને પોલિશિંગ"],
+    retail:["Retail","છૂટક"], wholesale:["& wholesale","અને જથ્થાબંધ વેચાણ"],
+    commitment:["OUR COMMITMENT","અમારી પ્રતિબદ્ધતા"], promise:["We stand behind the stone you choose.","તમારી પસંદગીના પથ્થરની ગુણવત્તા માટે અમે જવાબદાર છીએ."],
+    quality:["Quality is never compromised.","ગુણવત્તા સાથે કોઈ સમાધાન નહીં."],
+    owner:["Ashavin Chavda","અશ્વિન ચાવડા"], chat:["Chat on WhatsApp","WhatsApp પર વાત કરો"],
+    address:["Gagji ni Zupdi, Turkha Road, near Jagta Hanuman Ji Mandir, Botad, Gujarat 364710, India","ગગજીની ઝૂંપડી, તુરખા રોડ, જાગતા હનુમાનજી મંદિર પાસે, બોટાદ, ગુજરાત 364710"],
+    maps:["View on Google Maps","Google Maps પર જુઓ"], daily:["Every day","દરરોજ"],
+    time:["8:00 AM – 8:00 PM","સવારે 8 થી રાત્રે 8"], welcome:["YOU ARE WELCOME","આપનું સ્વાગત છે"],
+    city:["Botad, Gujarat","બોટાદ, ગુજરાત"], availability:["Contact us for current stock, specifications and prices.","હાલનો સ્ટોક, માપ અને ભાવ જાણવા અમારો સંપર્ક કરો."],
+    find:["Search by stone, variety or colour","પથ્થર, વેરાયટી કે રંગ શોધો"],
+    pdf:["Print / Save PDF","પ્રિન્ટ / PDF સાચવો"], quote:["Get a quote","ભાવ પૂછો"],
+    close:["Close","બંધ કરો"], material:["Material","પથ્થર પસંદ કરો"],
+    calculator:["Area calculator · optional dimensions in feet","ક્ષેત્રફળ ગણો · ઇચ્છો તો માપ ફૂટમાં આપો"],
+    lengthLabel:["Length","લંબાઈ"],widthLabel:["Width","પહોળાઈ"],qty:["Quantity","નંગ"],
+    send:["Continue to WhatsApp ↗","WhatsApp પર આગળ વધો ↗"],
+    mapPreview:["Preview location on Google Maps","Google Maps પર સ્થળ જુઓ"],
+    enlarge:["View photo","ફોટો મોટો કરો"], share:["Share","શેર કરો"],copied:["Link copied","લિંક કૉપી થઈ"],
+    none:["No matches. Try a different name.","મેળ મળ્યો નથી. બીજું નામ શોધો."],
+    areaUnit:["sq ft","ચો. ફૂટ"], feet:["ft","ફૂટ"], price:["Please quote for","આનો ભાવ જણાવશો"],
+    previous:["Previous photo","પાછલો ફોટો"],next:["Next photo","આગળનો ફોટો"],
+    display:["Stone display","પથ્થરનું પ્રદર્શન"], zoomLabel:["Toggle zoom","ફોટો મોટો કે નાનો કરો"],
+    facilitiesTitle:["Cutting, polishing and custom sizes","કટિંગ, પોલિશિંગ અને કસ્ટમ માપ"],
+    aboutDescription:["Since 2011, our Botad factory has supplied marble, granite and Kota stone to retail and wholesale customers. Visit us to compare slabs and discuss cutting and polishing.","2011થી અમારી બોટાદની ફેક્ટરીમાં માર્બલ, ગ્રેનાઇટ અને કોટા સ્ટોનનું છૂટક અને જથ્થાબંધ વેચાણ થાય છે. સ્લેબની સરખામણી અને કટિંગ કે પોલિશિંગ માટે અમારી મુલાકાત લો."]
+};
+for (const [key, pair] of Object.entries(labels)) {
+    translations.en[key] = pair[0];
+    translations.gu[key] = pair[1];
+}
+const specTerms = new Map([
+    ["White","સફેદ"],["16 mm","16 મિમી"],["Polished","પોલિશ કરેલું"],
+    ...["blackWhitePremium","allSizes","above16mm","availableSizes","availableThickness"].map(k=>[translations.en[k],translations.gu[k]])
+]);
+const spec = value => currentLanguage === "gu" ? specTerms.get(value) || value : value;
+const byId = id => document.getElementById(id);
+const field = byId("findStone"), choice = byId("item");
+const displayName = row => translatedValue(row.name_en,row.name_gu);
+function actions(row) {
+    const hasPhoto = row.image_path || row.image || Object.hasOwn(varietyImageFallbacks,normalizeKey(row.name_en));
+    return '<div class="actions">' + (hasPhoto ? '<button data-action="photo">'+getText("enlarge")+'</button>' : "") +
+        '<button data-action="share">'+getText("share")+'</button><button data-action="quote">'+getText("quote")+'</button></div>';
+}
+function populateTools(rows) {
+    const old = choice.value;
+    choice.replaceChildren();
+    rows.forEach(row=>{
+        choice.add(new Option(displayName(row),"p-"+(row.slug || row.id)));
+        dynamicVarieties.filter(v=>String(v.category_id)===String(row.id)).forEach(v=>{
+            choice.add(new Option(displayName(row)+" / "+displayName(v),"v-"+v.id));
+        });
+    });
+    if ([...choice.options].some(o=>o.value===old)) choice.value=old;
+    byId("tools").hidden=!rows.length;
+}
+function filterCards() {
+    const term=normalizeKey(field.value);
+    let hits=0;
+    [...productsGrid.children].forEach((card,i)=>{
+        const row=dynamicCategories[i];
+        const records=[row,...dynamicVarieties.filter(v=>v.category_id===row.id)];
+        card.hidden=!records.some(r=>[r.name_en,r.name_gu,r.colour,spec(r.colour),r.finish,spec(r.finish)].some(v=>v && normalizeKey(v).includes(term)));
+        if(!card.hidden) hits++;
+    });
+    byId("results").textContent=!dynamicCategories.length?getText("noProducts"):hits?"":getText("none");
+}
+field.addEventListener("input",filterCards);
+function revealLink() {
+    if (!catalogueLoaded || !/^#(p|v)-/.test(location.hash)) return;
+    let node;
+    try { node=byId(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+    if (!node || !productsGrid.contains(node)) return;
+    field.value="";filterCards();
+    node.closest(".product-card").open=true;
+    node.open=true;
+    node.scrollIntoView({block:"center"});
+}
+window.addEventListener("hashchange",revealLink);
+const large=byId("largePhoto");
+function openQuote(id) {
+    if (id) choice.value=id;
+    calculate();
+    byId("estimate").showModal();
+}
+byId("quote").onclick=()=>openQuote();
+productsGrid.addEventListener("click",async event=>{
+    const button=event.target.closest("[data-action]");
+    if(!button) return;
+    const card=button.closest("details");
+    const title=card.querySelector("h3,h5").textContent;
+    switch(button.dataset.action) {
+        case "quote": openQuote(card.id);break;
+        case "photo": {
+            const photo=card.querySelector(":scope > summary img");
+            if(!photo) return;
+            large.classList.remove("magnified");
+            byId("zoom").textContent="2×";
+            large.src=photo.currentSrc || photo.src;
+            large.alt=byId("photoName").textContent=title;
+            byId("lightbox").showModal();
+            break;
+        }
+        case "share": {
+            const url=new URL(location.href);
+            url.hash=card.id;
+            try {
+                if(navigator.share) await navigator.share({title,url:url.href});
+                else {
+                    await navigator.clipboard.writeText(url.href);
+                    button.textContent=getText("copied");
+                    setTimeout(()=>button.textContent=getText("share"),2200);
+                }
+            } catch(error) {
+                if(error.name!=="AbortError") window.prompt(getText("share"),url.href);
+            }
+        }
+    }
+});
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+byId("zoom").onclick=()=>{
+    byId("zoom").textContent=large.classList.toggle("magnified")?"1×":"2×";
+};
+large.onclick=()=>byId("zoom").click();
+const lengthInput=byId("len"),widthInput=byId("wid"),quantity=byId("qty");
+function calculate() {
+    lengthInput.required=!!widthInput.value;
+    widthInput.required=!!lengthInput.value;
+    const area=lengthInput.valueAsNumber*widthInput.valueAsNumber*quantity.valueAsNumber;
+    byId("area").textContent=area>0 && [lengthInput,widthInput,quantity].every(e=>e.validity.valid)
+        ? area.toLocaleString("en-IN",{maximumFractionDigits:4})+" "+getText("areaUnit") : "";
+}
+byId("requestQuote").oninput=calculate;
+byId("requestQuote").onsubmit=event=>{
+    event.preventDefault();
+    calculate();
+    if(!event.target.reportValidity())return;
+    const lines=[getText("price")+" — "+choice.selectedOptions[0].textContent,getText("qty")+": "+quantity.value];
+    if(byId("area").textContent)lines.push(lengthInput.value+" × "+widthInput.value+" "+getText("feet"),byId("area").textContent);
+    window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n")),"_blank","noopener,noreferrer");
+};
+const mapBox=document.querySelector(".map");
+mapBox.ontoggle=()=>{
+    const frame=mapBox.querySelector("iframe");
+    if(mapBox.open && !frame.hasAttribute("src"))frame.src=frame.dataset.src;
+};
+const hero=document.querySelector(".hero-background img");
+let slide=0;
+function showSlide() {
+    const slides=[{src:"images/hero-showroom.png",title:getText("display")}];
+    productsGrid.querySelectorAll(".product-summary img").forEach(img=>slides.push({src:img.src,title:img.alt}));
+    slide=(slide+slides.length)%slides.length;
+    hero.src=slides[slide].src;
+    hero.alt=slides[slide].title;
+    byId("slideLabel").textContent=hero.alt+" · "+(slide+1)+" / "+slides.length;
+    byId("slides").hidden=slides.length<2;
+}
+byId("prevSlide").onclick=()=>{slide--;showSlide();};
+byId("nextSlide").onclick=()=>{slide++;showSlide();};
+function updateLabels(){
+    field.placeholder=getText("find");
+    field.setAttribute("aria-label",field.placeholder);
+    byId("prevSlide").setAttribute("aria-label",getText("previous"));
+    byId("nextSlide").setAttribute("aria-label",getText("next"));
+    byId("zoom").setAttribute("aria-label",getText("zoomLabel"));
+    showSlide();
+}
+let printState;
+byId("printCatalogue").onclick=()=>window.print();
+window.addEventListener("beforeprint",()=>{
+    if(printState)return;
+    printState=[...productsGrid.querySelectorAll("details")].map(d=>[d,d.open,d.hidden]);
+    printState.forEach(([d])=>{d.hidden=false;d.open=true;});
+    productsGrid.querySelectorAll("img").forEach(img=>img.loading="eager");
+});
+window.addEventListener("afterprint",()=>{
+    printState?.forEach(([d,open,hidden])=>{d.open=open;d.hidden=hidden;});
+    printState=null;
+});
 setLanguage(currentLanguage);
-loadPublicCatalogue();
+loadPublicCatalogue().then(showSlide);

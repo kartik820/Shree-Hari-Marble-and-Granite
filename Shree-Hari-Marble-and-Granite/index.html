@@ -61,6 +61,7 @@
         "openingHours": "Mo-Su 08:00-20:00"
     }
     </script>
+    <script type="application/ld+json" id="catalogueSchema">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[]}</script>
 </head>
 
 <body>
@@ -116,6 +117,11 @@
             </div>
 
             <div class="hero-overlay"></div>
+            <div id="slides" hidden>
+                <button id="prevSlide" aria-label="Previous photo">←</button>
+                <span id="slideLabel" aria-live="polite"></span>
+                <button id="nextSlide" aria-label="Next photo">→</button>
+            </div>
 
             <div class="container hero-content">
                 <div class="hero-copy">
@@ -133,9 +139,9 @@
                     </p>
 
                     <div class="hero-highlights">
-                        <span>15 Years Experience</span>
-                        <span>Retail & Wholesale</span>
-                        <span>Cutting & Polishing</span>
+                        <span data-i18n="experience">15 Years Experience</span>
+                        <span data-i18n="retailWholesale">Retail & Wholesale</span>
+                        <span data-i18n="services">Cutting & Polishing</span>
                     </div>
 
                     <div class="hero-buttons">
@@ -168,6 +174,12 @@
                     </p>
                 </div>
 
+                <div id="tools" hidden>
+                    <label class="search"><span aria-hidden="true">&#9906;</span><input type="search" id="findStone" maxlength="90"></label>
+                    <button id="printCatalogue" data-i18n="pdf">Print / Save PDF</button>
+                    <button class="gold" id="quote" data-i18n="quote">Get a quote</button>
+                </div>
+                <p id="results" aria-live="polite"></p>
                 <div class="products-grid">
 
                     <!-- MARBLE -->
@@ -406,7 +418,7 @@
 
                 </div>
 
-                <p class="catalogue-note">
+                <p class="catalogue-note" data-i18n="availability">
                     Product availability, specifications and pricing can be confirmed directly with us.
                 </p>
 
@@ -433,17 +445,17 @@
                     <div class="about-stats">
                         <div class="stat-item">
                             <strong>15</strong>
-                            <span>Years of Experience</span>
+                            <span data-i18n="yearsExperience">Years of Experience</span>
                         </div>
 
                         <div class="stat-item">
                             <strong>2011</strong>
-                            <span>Established</span>
+                            <span data-i18n="established">Established</span>
                         </div>
 
                         <div class="stat-item">
-                            <strong>Retail</strong>
-                            <span>& Wholesale</span>
+                            <strong data-i18n="retail">Retail</strong>
+                            <span data-i18n="wholesale">& Wholesale</span>
                         </div>
                     </div>
                 </div>
@@ -456,9 +468,9 @@
             <div class="container">
 
                 <div class="section-heading">
-                    <span class="eyebrow">OUR FACILITIES</span>
-                    <h2>More Than Just Materials</h2>
-                    <p>
+                    <span class="eyebrow" data-i18n="facilitiesEyebrow">OUR FACILITIES</span>
+                    <h2 data-i18n="facilitiesTitle">More Than Just Materials</h2>
+                    <p data-i18n="facilitiesDescription">
                         We focus on quality materials, useful facilities and direct customer service.
                     </p>
                 </div>
@@ -467,26 +479,26 @@
 
                     <article class="facility-card">
                         <span class="facility-icon">✦</span>
-                        <h3>Stone Cutting</h3>
-                        <p>Stone cutting facilities for customer requirements.</p>
+                        <h3 data-i18n="cuttingTitle">Stone Cutting</h3>
+                        <p data-i18n="cuttingDescription">Stone cutting facilities for customer requirements.</p>
                     </article>
 
                     <article class="facility-card">
                         <span class="facility-icon">✧</span>
-                        <h3>Polishing</h3>
-                        <p>Stone polishing facilities for selected materials.</p>
+                        <h3 data-i18n="polishingTitle">Polishing</h3>
+                        <p data-i18n="polishingDescription">Stone polishing facilities for selected materials.</p>
                     </article>
 
                     <article class="facility-card">
                         <span class="facility-icon">◇</span>
-                        <h3>Custom Sizes</h3>
-                        <p>Custom size options are available subject to conditions.</p>
+                        <h3 data-i18n="customSizeTitle">Custom Sizes</h3>
+                        <p data-i18n="customSizeDescription">Custom size options are available subject to conditions.</p>
                     </article>
 
                     <article class="facility-card">
                         <span class="facility-icon">⌂</span>
-                        <h3>Factory Visit</h3>
-                        <p>Visit our factory to view and select materials directly.</p>
+                        <h3 data-i18n="factoryVisitTitle">Factory Visit</h3>
+                        <p data-i18n="factoryVisitDescription">Visit our factory to view and select materials directly.</p>
                     </article>
 
                 </div>
@@ -497,13 +509,13 @@
         <section class="trust-section">
             <div class="container trust-content">
 
-                <span class="eyebrow">OUR COMMITMENT</span>
+                <span class="eyebrow" data-i18n="commitment">OUR COMMITMENT</span>
 
-                <h2>
+                <h2 data-i18n="promise">
                     We don't just sell stones; we build trust.
                 </h2>
 
-                <p>Quality is never compromised.</p>
+                <p data-i18n="quality">Quality is never compromised.</p>
 
             </div>
         </section>
@@ -528,58 +540,61 @@
 
                     <div class="contact-card">
                         <span class="contact-icon">☎</span>
-                        <h3>Call Us</h3>
-                        <p>Ashavin Chavda</p>
+                        <h3 data-i18n="callUs">Call Us</h3>
+                        <p data-i18n="owner">Ashavin Chavda</p>
                         <a href="tel:+919924889521">9924889521</a>
                     </div>
 
                     <div class="contact-card">
                         <span class="contact-icon">◉</span>
                         <h3>WhatsApp</h3>
-                        <p>Send us your enquiry</p>
+                        <p data-i18n="whatsappDescription">Send us your enquiry</p>
 
                         <a href="https://wa.me/919924889521"
                            target="_blank"
-                           rel="noopener noreferrer">
+                           rel="noopener noreferrer" data-i18n="chat">
                             Chat on WhatsApp
                         </a>
                     </div>
 
                     <div class="contact-card">
                         <span class="contact-icon">⌖</span>
-                        <h3>Our Address</h3>
+                        <h3 data-i18n="addressTitle">Our Address</h3>
 
-                        <p>
+                        <p data-i18n="address">
                             Gagji ni Zupdi, Turkha Road, near Jagta Hanuman Ji Mandir, Botad, Gujarat 364710, India
                         </p>
 
                         <a href="https://www.google.com/maps/search/?api=1&query=Shree%20Hari%20Marble%20and%20Granite%2C%20Gagji%20ni%20Zupdi%2C%20Turkha%20Road%2C%20Botad%2C%20Gujarat%20364710"
                            target="_blank"
-                           rel="noopener noreferrer">
+                           rel="noopener noreferrer" data-i18n="maps">
                             View on Google Maps
                         </a>
                     </div>
 
                     <div class="contact-card">
                         <span class="contact-icon">◷</span>
-                        <h3>Factory Hours</h3>
-                        <p>Every Day</p>
-                        <strong>8:00 AM – 8:00 PM</strong>
+                        <h3 data-i18n="hoursTitle">Factory Hours</h3>
+                        <p data-i18n="daily">Every Day</p>
+                        <strong data-i18n="time">8:00 AM – 8:00 PM</strong>
                     </div>
 
                 </div>
 
+                <details class="map"><summary data-i18n="mapPreview">Preview location on Google Maps</summary>
+                    <iframe loading="lazy" referrerpolicy="no-referrer" title="Shree Hari Marble and Granite, Botad" data-src="https://www.google.com/maps?q=Shree+Hari+Marble+and+Granite+Gagji+ni+Zupdi+Turkha+Road+Botad+Gujarat&amp;output=embed"></iframe>
+                </details>
                 <div class="factory-visit">
                     <div>
-                        <span class="eyebrow">YOU ARE WELCOME</span>
-                        <h3>Visit Our Factory</h3>
-                        <p>Visit us to view and select materials directly.</p>
+                        <span class="eyebrow" data-i18n="welcome">YOU ARE WELCOME</span>
+                        <h3 data-i18n="visitHeading">Visit Our Factory</h3>
+                        <p data-i18n="visitDescription">Visit us to view and select materials directly.</p>
                     </div>
 
                     <a class="btn btn-primary"
                        href="https://www.google.com/maps/search/?api=1&query=Shree%20Hari%20Marble%20and%20Granite%2C%20Gagji%20ni%20Zupdi%2C%20Turkha%20Road%2C%20Botad%2C%20Gujarat%20364710"
                        target="_blank"
-                       rel="noopener noreferrer">
+                       rel="noopener noreferrer" data-i18n="getDirections">
                         Get Directions →
                     </a>
                 </div>
@@ -607,19 +622,19 @@
                     </div>
                 </a>
 
-                <p>Quality materials. Reasonable prices. Lasting trust.</p>
+                <p data-i18n="footerDescription">Quality materials. Reasonable prices. Lasting trust.</p>
             </div>
 
             <div class="footer-links">
-                <h3>Quick Links</h3>
-                <a href="#home">Home</a>
-                <a href="#products">Products</a>
-                <a href="#about">About Us</a>
-                <a href="#contact">Contact</a>
+                <h3 data-i18n="quickLinks">Quick Links</h3>
+                <a href="#home" data-i18n="navHome">Home</a>
+                <a href="#products" data-i18n="navProducts">Products</a>
+                <a href="#about" data-i18n="navAbout">About Us</a>
+                <a href="#contact" data-i18n="navContact">Contact</a>
             </div>
 
             <div class="footer-links">
-                <h3>Contact</h3>
+                <h3 data-i18n="navContact">Contact</h3>
 
                 <a href="tel:+919924889521">9924889521</a>
 
@@ -631,7 +646,7 @@
 
                 <a href="https://www.google.com/maps/search/?api=1&query=Shree%20Hari%20Marble%20and%20Granite%2C%20Gagji%20ni%20Zupdi%2C%20Turkha%20Road%2C%20Botad%2C%20Gujarat%20364710"
                    target="_blank"
-                   rel="noopener noreferrer">
+                   rel="noopener noreferrer" data-i18n="city">
                     Botad, Gujarat
                 </a>
             </div>
@@ -641,18 +656,38 @@
         <div class="footer-bottom">
             <div class="container">
                 <p>
-                    © <span id="currentYear">2026</span> Shree Hari Marble and Granite. All Rights Reserved.
+                    © <span id="currentYear">2026</span> Shree Hari Marble and Granite. <span data-i18n="rightsReserved">All Rights Reserved.</span>
                 </p>
             </div>
         </div>
 
     </footer>
 
+    <a id="floating" href="https://wa.me/919924889521" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+    <dialog id="lightbox" aria-labelledby="photoName">
+        <div class="bar"><strong id="photoName"></strong><button id="zoom">2×</button><button data-close data-i18n="close">Close</button></div>
+        <div class="photo"><img id="largePhoto" alt=""></div>
+    </dialog>
+    <dialog id="estimate" aria-labelledby="quoteTitle">
+        <div class="bar"><h2 id="quoteTitle" data-i18n="quote">Get a quote</h2><button data-close data-i18n="close">Close</button></div>
+        <form id="requestQuote">
+            <label><span data-i18n="material">Material</span><select id="item" required></select></label>
+            <p data-i18n="calculator">Area calculator · optional dimensions in feet</p>
+            <div class="measure">
+                <label><span data-i18n="lengthLabel">Length</span><input type="number" id="len" min="0.01" max="100000" step="any" inputmode="decimal"></label>
+                <label><span data-i18n="widthLabel">Width</span><input type="number" id="wid" min="0.01" max="100000" step="any" inputmode="decimal"></label>
+                <label><span data-i18n="qty">Quantity</span><input type="number" id="qty" value="1" min="1" max="100000" step="1" required inputmode="numeric"></label>
+            </div>
+            <output id="area" for="len wid qty"></output>
+            <button class="gold" data-i18n="send">Continue to WhatsApp ↗</button>
+        </form>
+    </dialog>
     <!-- SCRIPTS -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase.js"></script>
-    <script src="js/script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase.js" defer></script>
+    <script src="js/script.js" defer></script>
 
 
 </body>
 </html>
+

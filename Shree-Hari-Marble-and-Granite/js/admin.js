@@ -192,9 +192,15 @@ $("categoryForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const id = $("categoryId").value;
-    const existing = window.adminCategories?.find(item => item.id === id);
+    const existing = window.adminCategories?.find(item => String(item.id) === id);
 
     try {
+        const slug = id ? existing?.slug : $("categoryNameEn").value.trim().toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (!slug) throw new Error("Enter an English name using letters or numbers.");
+        if (window.adminCategories.some(row => row.slug === slug && String(row.id) !== id)) {
+            throw new Error("This category already exists. Please use a different name.");
+        }
         const imagePath = await getImagePath(
             $("categoryImage").files[0],
             "categories",
@@ -202,10 +208,7 @@ $("categoryForm").addEventListener("submit", async event => {
         );
 
         const record = {
-            slug: id
-                ? existing.slug
-                : $("categoryNameEn").value.trim().toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+            slug,
             name_en: $("categoryNameEn").value.trim(),
             name_gu: $("categoryNameGu").value.trim() || null,
             description_en: $("categoryDescriptionEn").value.trim() || null,
@@ -243,7 +246,7 @@ $("varietyForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const id = $("varietyId").value;
-    const existing = window.adminVarieties?.find(item => item.id === id);
+    const existing = window.adminVarieties?.find(item => String(item.id) === id);
 
     try {
         const imagePath = await getImagePath(
@@ -297,7 +300,7 @@ document.addEventListener("click", async event => {
     try {
         if (button.dataset.editCategory) {
             const item = window.adminCategories.find(
-                row => row.id === button.dataset.editCategory
+                row => String(row.id) === button.dataset.editCategory
             );
 
             $("categoryId").value = item.id;
@@ -323,7 +326,7 @@ document.addEventListener("click", async event => {
 
         if (button.dataset.editVariety) {
             const item = window.adminVarieties.find(
-                row => row.id === button.dataset.editVariety
+                row => String(row.id) === button.dataset.editVariety
             );
 
             $("varietyId").value = item.id;
@@ -401,3 +404,4 @@ logoutBtn.addEventListener("click", async () => {
 // Always show the login form when the admin page is opened.
 // The user must explicitly submit the login form to enter the dashboard.
 showLogin();
+
