@@ -48,6 +48,19 @@ async function isAdmin(user) {
     return data?.user_id === user.id;
 }
 
+class FormError extends Error {}
+
+function formMessage(error) {
+    if (error instanceof FormError) return error.message;
+    if (error?.code === "PT429") return "Too many edits. Wait a minute and try again.";
+    if (error?.code === "23505") return "This item already exists.";
+    return "Could not save this change. Check your connection and admin access.";
+}
+
+function validateName(prefix) {
+    if (!$(prefix + "NameEn").value.trim()) throw new FormError("Enter an English name.");
+}
+
 async function uploadImage(file, folder) {
     if (!file) return null;
 
@@ -57,7 +70,7 @@ async function uploadImage(file, folder) {
     ]);
     const safeExtension = extensions.get(file.type);
     if (!safeExtension || !file.size || file.size > 5 * 1024 * 1024) {
-        throw new Error("Choose a JPG, PNG, WebP or AVIF image up to 5 MB.");
+        throw new FormError("Choose a JPG, PNG, WebP or AVIF image up to 5 MB.");
     }
     const preview = new Image();
     const url = URL.createObjectURL(file);
@@ -65,7 +78,7 @@ async function uploadImage(file, folder) {
         preview.src = url;
         await preview.decode();
     } catch {
-        throw new Error("This image could not be opened.");
+        throw new FormError("This image could not be opened.");
     } finally {
         URL.revokeObjectURL(url);
     }
@@ -182,11 +195,12 @@ $("categoryForm").addEventListener("submit", async event => {
     const existing = window.adminCategories?.find(item => String(item.id) === id);
 
     try {
+        validateName("category");
         const slug = id ? existing?.slug : $("categoryNameEn").value.trim().toLowerCase()
             .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        if (!slug) throw new Error("Enter an English name using letters or numbers.");
+        if (!slug) throw new FormError("Enter an English name using letters or numbers.");
         if (window.adminCategories.some(row => row.slug === slug && String(row.id) !== id)) {
-            throw new Error("This category already exists. Please use a different name.");
+            throw new FormError("This category already exists. Please use a different name.");
         }
         const imagePath = await getImagePath(
             $("categoryImage").files[0],
@@ -217,7 +231,7 @@ $("categoryForm").addEventListener("submit", async event => {
         await refreshDashboard();
 
     } catch (error) {
-        message("categoryMessage", error.message, true);
+        message("categoryMessage", formMessage(error), true);
     }
 });
 
@@ -236,6 +250,7 @@ $("varietyForm").addEventListener("submit", async event => {
     const existing = window.adminVarieties?.find(item => String(item.id) === id);
 
     try {
+        validateName("variety");
         const imagePath = await getImagePath(
             $("varietyImage").files[0],
             "varieties",
@@ -269,7 +284,7 @@ $("varietyForm").addEventListener("submit", async event => {
         await refreshDashboard();
 
     } catch (error) {
-        message("varietyMessage", error.message, true);
+        message("varietyMessage", formMessage(error), true);
     }
 });
 
@@ -343,7 +358,7 @@ document.addEventListener("click", async event => {
         }
 
     } catch (error) {
-        alert(error.message);
+        alert(formMessage(error));
     }
 });
 
@@ -477,6 +492,12 @@ $("loginForm").addEventListener("submit", async event => {
         const {data, error} = await db.auth.signInWithPassword({
             email, password:$("loginPassword").value
         });
+        if (error?.status === 429 || error?.code === "invalid_credentials") {
+            await discardSession();
+            notice(error.status === 429 ? "Too many attempts. Wait before trying again." :
+                "Check your email and password. If autofill used an old password, type the new one.", true);
+            return;
+        }
         if (error || !data?.session) throw new Error("Sign-in failed");
         await openDashboard();
     } catch {

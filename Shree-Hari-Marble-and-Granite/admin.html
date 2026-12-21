@@ -32,7 +32,7 @@
             <p id="authHint">Sign in to manage your products and photos.</p>
             <form id="loginForm" method="post">
                 <label for="loginEmail">Email address</label>
-                <input type="email" id="loginEmail" autocomplete="username" inputmode="email" required>
+                <input type="email" id="loginEmail" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="username" inputmode="email" required>
                 <div id="credentials">
                     <label for="loginPassword">Password</label>
                     <div class="password-wrap">
@@ -91,16 +91,16 @@
                     <input type="hidden" id="categoryId">
 
                     <label for="categoryNameEn">Category Name (English)</label>
-                    <input id="categoryNameEn" required>
+                    <input id="categoryNameEn" maxlength="120" required>
 
                     <label for="categoryNameGu">Category Name (Gujarati)</label>
-                    <input id="categoryNameGu">
+                    <input id="categoryNameGu" maxlength="120">
 
                     <label for="categoryDescriptionEn">Description (English)</label>
-                    <textarea id="categoryDescriptionEn"></textarea>
+                    <textarea id="categoryDescriptionEn" maxlength="3000"></textarea>
 
                     <label for="categoryDescriptionGu">Description (Gujarati)</label>
-                    <textarea id="categoryDescriptionGu"></textarea>
+                    <textarea id="categoryDescriptionGu" maxlength="3000"></textarea>
 
                     <label for="categoryImage">Category Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="categoryImage" accept="image/jpeg,image/png,image/webp,image/avif">
@@ -129,28 +129,28 @@
                     </select>
 
                     <label for="varietyNameEn">Variety Name (English)</label>
-                    <input id="varietyNameEn" required>
+                    <input id="varietyNameEn" maxlength="120" required>
 
                     <label for="varietyNameGu">Variety Name (Gujarati)</label>
-                    <input id="varietyNameGu">
+                    <input id="varietyNameGu" maxlength="120">
 
                     <label for="varietyDescriptionEn">Description (English)</label>
-                    <textarea id="varietyDescriptionEn"></textarea>
+                    <textarea id="varietyDescriptionEn" maxlength="3000"></textarea>
 
                     <label for="varietyDescriptionGu">Description (Gujarati)</label>
-                    <textarea id="varietyDescriptionGu"></textarea>
+                    <textarea id="varietyDescriptionGu" maxlength="3000"></textarea>
 
                     <label for="varietyColour">Colour</label>
-                    <input id="varietyColour">
+                    <input id="varietyColour" maxlength="160">
 
                     <label for="varietySize">Size</label>
-                    <input id="varietySize">
+                    <input id="varietySize" maxlength="160">
 
                     <label for="varietyThickness">Thickness</label>
-                    <input id="varietyThickness">
+                    <input id="varietyThickness" maxlength="160">
 
                     <label for="varietyFinish">Finish</label>
-                    <input id="varietyFinish">
+                    <input id="varietyFinish" maxlength="160">
 
                     <label for="varietyImage">Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="varietyImage" accept="image/jpeg,image/png,image/webp,image/avif">
@@ -170,9 +170,9 @@
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js?v=20261221-otp1"></script>
-<script src="js/admin.js?v=20261221-otp1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" crossorigin="anonymous"></script>
+<script src="js/supabase.js?v=20261221-sec2"></script>
+<script src="js/admin.js?v=20261221-sec2"></script>
 
 </body>
 </html>

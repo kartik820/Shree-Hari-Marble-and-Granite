@@ -285,7 +285,7 @@ function getText(key) {
 }
 
 function getStorageImageURL(path) {
-    if (!path || !supabaseDB) return "";
+    if (!supabaseDB || !/^(categories|varieties)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|webp|avif)$/.test(path)) return "";
 
     try {
         const { data } = supabaseDB.storage
@@ -293,8 +293,7 @@ function getStorageImageURL(path) {
             .getPublicUrl(path);
 
         return data?.publicUrl || "";
-    } catch (error) {
-        console.warn("Image URL error:", error);
+    } catch {
         return "";
     }
 }
@@ -561,7 +560,6 @@ function renderDynamicProducts() {
 
 async function loadPublicCatalogue() {
     if (!supabaseDB || !productsGrid) {
-        console.warn("Supabase client or products grid not found.");
         return;
     }
 
@@ -569,12 +567,12 @@ async function loadPublicCatalogue() {
         const [categoryResult, varietyResult] = await Promise.all([
             supabaseDB
                 .from("categories")
-                .select("*")
+                .select("id,slug,name_en,name_gu,description_en,description_gu,image_path,is_active")
                 .order("sort_order"),
 
             supabaseDB
                 .from("varieties")
-                .select("*")
+                .select("id,category_id,name_en,name_gu,description_en,description_gu,image_path,is_active,colour,size,thickness,finish")
                 .order("sort_order")
         ]);
 
@@ -596,10 +594,8 @@ async function loadPublicCatalogue() {
         renderDynamicProducts();
         revealLink();
 
-        console.log("Public catalogue loaded successfully.");
 
-    } catch (error) {
-        console.error("Catalogue loading failed:", error);
+    } catch {
 
         // Keep the original HTML catalogue visible if Supabase is unavailable.
         // Do not replace it with an incomplete database-rendered catalogue.
@@ -637,8 +633,7 @@ function setLanguage(language) {
 
     try {
         localStorage.setItem("shreeHariLanguage", language);
-    } catch (error) {
-        console.warn("Language preference could not be saved.");
+    } catch {
     }
 
     renderDynamicProducts();

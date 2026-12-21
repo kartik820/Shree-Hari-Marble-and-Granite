@@ -1,0 +1,12 @@
+.env
+.env.*
+.git
+*.pem
+*.key
+*.p12
+*.log
+*.sql
+*.bak
+*.map
+supabase/
+tests/

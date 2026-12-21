@@ -1,7 +1,4 @@
-﻿User-agent: *
+User-agent: *
 Allow: /
 
-Disallow: /admin.html
-
 Sitemap: https://shreeharimarbleandgranite.vercel.app/sitemap.xml
-

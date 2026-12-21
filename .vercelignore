@@ -1,0 +1,12 @@
+.env
+.env.*
+**/.env
+**/.env.*
+supabase/
+tests/
+*.sql
+**/*.sql
+**/*.key
+**/*.pem
+**/*.map
+**/*.log
