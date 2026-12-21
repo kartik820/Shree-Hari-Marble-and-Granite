@@ -34,3 +34,27 @@ for (const file of files) {
     fs.mkdirSync(path.dirname(destination),{recursive:true});
     fs.copyFileSync(file,destination);
 }
+
+// Use the emblem above the wordmark so it stays legible in small search icons.
+const sharp = require('sharp');
+async function writeIcons() {
+    const source = sharp('images/logo.png');
+    const { width, height } = await source.metadata();
+    const emblem = source.extract({
+        top: 0, left: Math.round(width * 0.14),
+        width: Math.round(width * 0.74), height: Math.round(height * 0.69)
+    });
+    for (const size of [96, 192]) {
+        const pad = size / 16;
+        const inner = size - 2 * pad;
+        const background = '#10100e';
+        await emblem.clone()
+            .resize(inner, inner, { fit: 'contain', background })
+            .extend({ top: pad, bottom: pad, left: pad, right: pad, background })
+            .png().toFile(path.join('dist', 'favicon-' + size + '.png'));
+    }
+}
+writeIcons().catch(error => {
+    console.error('Favicon build failed:', error.message);
+    process.exitCode = 1;
+});
