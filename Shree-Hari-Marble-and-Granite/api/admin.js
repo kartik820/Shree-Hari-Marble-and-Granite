@@ -5,6 +5,45 @@ const ORIGIN = 'https://shreeharimarbleandgranite.vercel.app';
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const tables = ['categories', 'varieties'];
 const windows = new Map();
+const authActions = new Set(['login','otp','recover','mfa','password','enroll']);
+const auditActions = new Set([...authActions,'logout','insert','update','delete','upload']);
+function logEvent(action,status) {
+    // Only static action names and numeric outcomes. Never include request or response data.
+    if (auditActions.has(action) || status >= 400) {
+        console.info(JSON.stringify({event:auditActions.has(action)?action:'request',status}));
+    }
+}
+const digest = value => createHash('sha256').update(value).digest('hex');
+const columns = {
+    categories:'id,slug,name_en,name_gu,description_en,description_gu,image_path,is_active',
+    varieties:'id,category_id,name_en,name_gu,description_en,description_gu,colour,size,thickness,finish,image_path,is_active'
+};
+async function readRows(table,token) {
+    const fields = columns[table] + (token && table==='varieties' ? ',categories(name_en)' : '');
+    const rows=[];
+    for(let offset=0;offset<2000;offset+=200) {
+        const path='/rest/v1/'+table+'?select='+fields+'&order=sort_order.asc,id.asc&limit=200&offset='+offset;
+        const page=await upstream(path,token);
+        if (!Array.isArray(page)) fail(502);
+        rows.push(...page);
+        if (page.length<200) return rows;
+    }
+    // Never silently present a truncated catalogue.
+    fail(502);
+}
+async function revokeLocal(token,refresh) {
+    if (token) {
+        try { await auth('logout?scope=local',{},token); return true; }
+        catch (err) { if (![400,401,403].includes(err.status)) return false; }
+    }
+    if (!refresh) return !token;
+    try {
+        const session=await auth('token?grant_type=refresh_token',{refresh_token:refresh});
+        if (!session?.access_token) return false;
+        await auth('logout?scope=local',{},session.access_token);
+        return true;
+    } catch { return false; }
+}
 function fail(status, code = 'denied') {
     throw Object.assign(new Error('Request rejected'), {status, code});
 }
@@ -32,19 +71,13 @@ async function upstream(path, token, method = 'GET', body, extra = {}) {
     if (!result.ok) {
         if (result.status === 429) fail(429,'PT429');
         if (data?.code === '23505') fail(409,'23505');
-        fail(result.status >= 500 ? 502 : result.status === 401 ? 401 : 400);
+        fail(result.status >= 500 ? 502 : result.status === 401 ? 401 : result.status === 403 ? 403 : 400);
     }
     return data;
 }
 const auth = (path, body, token) => upstream('/auth/v1/' + path, token, 'POST', body);
-const fields = 'id,name_en,name_gu,description_en,description_gu,image_path,is_active';
 async function catalogue() {
-    const list = cols => upstream('/rest/v1/' + cols + '&order=sort_order.asc');
-    const [categories,varieties] = await Promise.all([
-        list('categories?select=slug,' + fields),
-        list('varieties?select=category_id,colour,size,thickness,finish,' + fields)
-    ]);
-    if (!Array.isArray(categories) || !Array.isArray(varieties)) fail(502);
+    const [categories,varieties]=await Promise.all(tables.map(table=>readRows(table)));
     return {categories,varieties};
 }
 function cookies(res, session, remember) {
@@ -113,21 +146,23 @@ async function handle(req,res) {
     const b=binary ? {action:'upload',table:h['x-folder']} : req.body;
     if (!b || (!binary && Buffer.byteLength(JSON.stringify(b))>32000)) fail(400);
     const {action,table,id,password,code}=b;
-    const ip=createHash('sha256').update(String(h['x-vercel-forwarded-for'] || h['x-real-ip'] || 'unknown')).digest('hex');
+    const ip=digest(String(h['x-vercel-forwarded-for'] || h['x-real-ip'] || 'unknown'));
+    if (authActions.has(action)) limit('auth:'+ip,30);
     const c=req.cookies || {};
     let token=c['__Host-sh-a'], refresh=c['__Host-sh-r'], remember=c['__Host-sh-m']==='1';
     if (action==='logout') {
         cookies(res,null);
-        if (token) await auth('logout?scope=local',{},token).catch(()=>{});
-        return {};
+        return {revoked:await revokeLocal(token,refresh)};
     }
     let session,user;
     if (['login','recover','otp'].includes(action)) {
         limit(action+ip,action==='recover'?3:10);
         const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
         if (!email || email.length>254 || !/^[^@\s]+@[^@\s]+$/.test(email)) fail(400);
+        limit('account:'+action+':'+digest(email),action==='recover'?3:10);
         if (action==='recover') {
-            await auth('recover?redirect_to='+encodeURIComponent(ORIGIN+'/admin.html'),{email});
+            try { await auth('recover?redirect_to='+encodeURIComponent(ORIGIN+'/admin.html'),{email}); }
+            catch (err) { if (![400,422].includes(err.status)) throw err; }
             return {};
         }
         if (action==='otp') {
@@ -198,11 +233,12 @@ async function handle(req,res) {
     }
     if (!tables.includes(table)) fail(400);
     if (action==='upload') {
+        limit('upload:'+ip,20);
         limit('image'+user.id,12);
         return upload(token,table,req.body);
     }
     const base='/rest/v1/'+table;
-    if (action==='list') return {rows:await upstream(base+'?select='+(table==='categories'?'*':'*,categories(name_en)')+'&order=sort_order.asc',token)};
+    if (action==='list') return {rows:await readRows(table,token)};
     if (!['insert','update','delete'].includes(action) || (action!=='insert' && (typeof id!=='string'||!uuid.test(id)))) fail(400);
     const rows=await upstream(base+(action==='insert'?'?':'?id=eq.'+id+'&')+'select=id',token,
         {insert:'POST',update:'PATCH',delete:'DELETE'}[action],
@@ -214,12 +250,16 @@ module.exports=async (req,res)=>{
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('Vary','Origin');
     res.setHeader('X-Content-Type-Options','nosniff');
+    let event;
     try {
+        if (req.method==='POST') event=req.headers['content-type']==='application/octet-stream'?'upload':req.body?.action;
         const result = await handle(req,res);
+        logEvent(event,result.revoked===false ? 502 : 200);
         res.status(200).json(result);
     }
     catch (err) {
         const status=[400,401,403,405,409,415,429].includes(err.status)?err.status:502;
+        logEvent(event,status);
         res.status(status).json({code:['image','23505','PT429'].includes(err.code)?err.code:'denied'});
     }
 };
