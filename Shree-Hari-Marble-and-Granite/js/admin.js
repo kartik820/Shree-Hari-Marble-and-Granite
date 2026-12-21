@@ -366,7 +366,8 @@ function lock(active) {
 function screen(next) {
     mode = next;
     showLogin();
-    $("loginForm").hidden = next === "change";
+    $("loginForm").hidden = next === "change" || next === "verify";
+    $("verifyReset").hidden = next !== "verify";
     $("newPasswordForm").hidden = next !== "change";
     $("credentials").hidden = next !== "login";
     $("backLogin").hidden = next === "login";
@@ -378,7 +379,8 @@ function screen(next) {
     }
     const [title, hint] = {
         login: ["Admin login", "Sign in to manage your products and photos."],
-        request: ["Forgot password?", "Enter your admin email. Open the newest reset link on this device in the same browser."],
+        request: ["Forgot password?", "Enter your admin email. Use only the newest reset email."],
+        verify: ["Reset your password", "Continue only if you requested this email. This link can be used once. Your password will not change until you save a new one."],
         change: ["Choose a new password", "Use at least 12 characters. Choose a password you do not use anywhere else."]
     }[next];
     $("authTitle").textContent = title;
@@ -434,7 +436,7 @@ $("loginForm").addEventListener("submit", async event => {
                     "Could not request a link. Check your connection or contact the site owner.", true);
                 return;
             }
-            notice("If the address is eligible, check your inbox and spam folder. Use the latest link in this browser.");
+            notice("Check your inbox and spam folder. Open the latest email and choose Reset password.");
             return;
         }
         notice("Checking access…");
@@ -497,17 +499,51 @@ window.addEventListener("storage", e => {
 db.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT" && !dashboardSection.hidden) location.reload();
 });
+async function acceptRecovery(result) {
+    const {data, error} = result;
+    if (error || !data?.session || !await isAdmin(data.user)) throw new Error("Invalid recovery");
+    screen("change");
+    $("authTitle").focus();
+}
+async function failedRecovery() {
+    try { await db.auth.signOut({scope:"local"}); } catch {}
+    screen("request");
+    notice("Could not verify this link. Check your connection, then request a new email. Use only the newest link.", true);
+}
+// Require an explicit action so simply previewing the email cannot redeem the link.
+function prepareRecovery(token) {
+    screen("verify");
+    $("verifyReset").onclick = async () => {
+        if (busy || mode !== "verify" || !token) return;
+        lock(true);
+        notice("Checking your reset link…");
+        try {
+            const result = await db.auth.verifyOtp({type:"recovery", token_hash:token});
+            await acceptRecovery(result);
+        } catch {
+            await failedRecovery();
+        } finally {
+            token = null;
+            $("verifyReset").onclick = null;
+            lock(false);
+        }
+    };
+}
 async function startAdmin() {
     lock(true);
     screen("login");
     $("remember").checked = false;
     try {
         if (access.recovery) {
+            const token = access.takeToken();
+            if (token) {
+                prepareRecovery(token);
+                return;
+            }
+            // Older messages used the PKCE redirect. Keep those working on the originating device.
             notice("Checking the reset link…");
             if (!access.code || !access.available) throw new Error("Invalid link");
-            const {data,error} = await db.auth.exchangeCodeForSession(access.code);
-            if (error || !data?.session || !await isAdmin(data.user)) throw new Error("Invalid link");
-            screen("change");
+            await acceptRecovery(await db.auth.exchangeCodeForSession(access.code));
             return;
         }
         if (!access.available) {
@@ -524,9 +560,7 @@ async function startAdmin() {
         if (data?.session) await openDashboard();
     } catch {
         if (access.recovery) {
-            try { await db.auth.signOut({scope:"local"}); } catch {}
-            screen("request");
-            notice("This link is invalid or expired. Request a new link and open it in the same browser.", true);
+            await failedRecovery();
         } else {
             await discardSession();
             screen("login");
