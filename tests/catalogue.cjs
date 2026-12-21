@@ -1,10 +1,9 @@
-process.chdir(require('node:path').resolve(__dirname, '../Shree-Hari-Marble-and-Granite'))
+process.chdir(require('node:path').resolve(__dirname,'../Shree-Hari-Marble-and-Granite'))
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
 const elements={},el=id=>elements[id]??={id,validity:{valid:true},options:[],dataset:{},classList:{toggle(){}},setAttribute(){},addEventListener(k,fn){this[k]=fn},add(o){this.options.push(o)},replaceChildren(){this.options=[]},querySelectorAll:()=>[],children:[],value:'',href:"https://shreeharimarbleandgranite.vercel.app/"}
 const cats=[{id:2,slug:'granite',name_en:'Granite',name_gu:'ગ્રેનાઇટ'},{id:7,slug:'new',name_en:'Sample & Stone'}]
 const vars=[{id:3,category_id:2,name_en:'Granite Collection',name_gu:'ગ્રેનાઇટ કલેક્શન',size:'All Sizes',colour:'Black, White & Premium Colours'}]
-const db={from:key=>({select(){return this},order(){return this},data:key==='categories'?cats:vars})}
-const ctx=vm.createContext({document:{getElementById:el,addEventListener(){},querySelector:el,querySelectorAll:()=>[],documentElement:{}},localStorage:{getItem(){},setItem(){}},window:{supabaseClient:db,addEventListener(){}},location:{hash:''},Option:class{constructor(t,v){this.value=v}},console,URL})
+const ctx=vm.createContext({document:{getElementById:el,addEventListener(){},querySelector:el,querySelectorAll:()=>[],documentElement:{}},localStorage:{getItem(){},setItem(){}},fetch:async()=>({ok:true,json:async()=>({categories:cats,varieties:vars})}),window:{addEventListener(){}},location:{hash:''},Option:class{constructor(t,v){this.value=v}},console,URL})
 vm.runInContext(fs.readFileSync('js/script.js','utf8'),ctx)
 setImmediate(()=>{
 const html=()=>el('.products-grid').innerHTML

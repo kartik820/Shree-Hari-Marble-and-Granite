@@ -1,11 +1,3 @@
-const db = window.supabaseClient;
-
-if (!db) {
-    document.getElementById("loginMessage").textContent = "Cannot connect. Check your internet connection and reload.";
-    throw new Error("Supabase client is undefined.");
-}
-
-
 const loginSection = document.getElementById("loginSection");
 const dashboardSection = document.getElementById("dashboardSection");
 const logoutBtn = document.getElementById("logoutBtn");
@@ -40,17 +32,36 @@ function showDashboard() {
     logoutBtn.hidden = false;
 }
 
-async function isAdmin(user) {
-    if (!user?.id) return false;
-    const { data, error } = await db.from("admin_users")
-        .select("user_id").eq("user_id", user.id).maybeSingle();
-    if (error) throw error;
-    return data?.user_id === user.id;
+// Queue requests so simultaneous operations do not rotate a refresh token twice.
+let pending = Promise.resolve();
+function api(action, payload = {}, file) {
+    const run = async () => {
+        const headers = {"X-SH-Admin":"1","Content-Type":file?"application/octet-stream":"application/json"};
+        if (file) headers["X-Folder"]=payload.table;
+        const response = await fetch("/api/admin", {
+            method:"POST", credentials:"same-origin", cache:"no-store", redirect:"error", headers,
+            body:file || JSON.stringify({action,...payload})
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            if (response.status===401 && !dashboardSection.hidden) location.reload();
+            throw Object.assign(new Error("Request failed"),{code:result.code,status:response.status});
+        }
+        if (result.needsMfa && !["login","otp","status"].includes(action)) {
+            if (!dashboardSection.hidden) location.reload();
+            throw new Error("Verification required");
+        }
+        return result;
+    };
+    const next = pending.then(run);
+    pending = next.catch(()=>{});
+    return next;
 }
 
 class FormError extends Error {}
 
 function formMessage(error) {
+    if (error?.code === "image") return "Choose a valid, single-frame photo under 32 megapixels.";
     if (error instanceof FormError) return error.message;
     if (error?.code === "PT429") return "Too many edits. Wait a minute and try again.";
     if (error?.code === "23505") return "This item already exists.";
@@ -64,37 +75,23 @@ function validateName(prefix) {
 async function uploadImage(file, folder) {
     if (!file) return null;
 
-    const extensions = new Map([
-        ["image/jpeg", "jpg"], ["image/png", "png"],
-        ["image/webp", "webp"], ["image/avif", "avif"]
-    ]);
-    const safeExtension = extensions.get(file.type);
+    const safeExtension = ["image/jpeg","image/png","image/webp","image/avif"].includes(file.type);
     if (!safeExtension || !file.size || file.size > 5 * 1024 * 1024) {
         throw new FormError("Choose a JPG, PNG, WebP or AVIF image up to 5 MB.");
     }
-    const preview = new Image();
-    const url = URL.createObjectURL(file);
-    try {
-        preview.src = url;
-        await preview.decode();
-    } catch {
-        throw new FormError("This image could not be opened.");
-    } finally {
-        URL.revokeObjectURL(url);
+    // Recompress large originals before Vercel's request-size limit. Server validates again.
+    if (file.size>4200000) {
+        const bitmap=await createImageBitmap(file,{resizeWidth:2048,resizeQuality:"high"});
+        const canvas=document.createElement("canvas");
+        canvas.width=bitmap.width;
+        canvas.height=bitmap.height;
+        if (canvas.height>8192) { bitmap.close(); throw new FormError("Resize this photo before uploading."); }
+        canvas.getContext("2d").drawImage(bitmap,0,0);
+        bitmap.close();
+        file=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.85));
+        if (!file || file.size>4200000) throw new FormError("Resize this photo before uploading.");
     }
-
-    const path = `${folder}/${crypto.randomUUID()}.${safeExtension}`;
-
-    const { error } = await db.storage
-        .from("product-images")
-        .upload(path, file, {
-            upsert: false,
-            contentType: file.type
-        });
-
-    if (error) throw error;
-
-    return path;
+    return (await api("upload",{table:folder},file)).path;
 }
 
 async function getImagePath(file, folder, oldPath) {
@@ -105,13 +102,7 @@ async function getImagePath(file, folder, oldPath) {
 // LOAD CATEGORIES
 
 async function loadCategories() {
-    const { data, error } = await db
-        .from("categories")
-        .select("*")
-        .order("sort_order");
-
-    if (error) throw error;
-
+    const {rows:data} = await api("list",{table:"categories"});
     const list = $("categoryList");
     const select = $("varietyCategory");
 
@@ -148,13 +139,7 @@ async function loadCategories() {
 // LOAD VARIETIES
 
 async function loadVarieties() {
-    const { data, error } = await db
-        .from("varieties")
-        .select("*, categories(name_en)")
-        .order("sort_order");
-
-    if (error) throw error;
-
+    const {rows:data} = await api("list",{table:"varieties"});
     const list = $("varietyList");
     list.innerHTML = "";
 
@@ -214,16 +199,10 @@ $("categoryForm").addEventListener("submit", async event => {
             name_gu: $("categoryNameGu").value.trim() || null,
             description_en: $("categoryDescriptionEn").value.trim() || null,
             description_gu: $("categoryDescriptionGu").value.trim() || null,
-            image_path: imagePath,
-            updated_at: new Date().toISOString()
+            image_path: imagePath
         };
 
-        const result = id
-            ? await db.from("categories").update(record).eq("id", id)
-            : await db.from("categories").insert(record);
-
-        if (result.error) throw result.error;
-
+        await api(id ? "update" : "insert", {table:"categories",id,record});
         $("categoryForm").reset();
         $("categoryId").value = "";
         message("categoryMessage", "Category saved successfully.");
@@ -267,16 +246,10 @@ $("varietyForm").addEventListener("submit", async event => {
             size: $("varietySize").value.trim() || null,
             thickness: $("varietyThickness").value.trim() || null,
             finish: $("varietyFinish").value.trim() || null,
-            image_path: imagePath,
-            updated_at: new Date().toISOString()
+            image_path: imagePath
         };
 
-        const result = id
-            ? await db.from("varieties").update(record).eq("id", id)
-            : await db.from("varieties").insert(record);
-
-        if (result.error) throw result.error;
-
+        await api(id ? "update" : "insert", {table:"varieties",id,record});
         $("varietyForm").reset();
         $("varietyId").value = "";
         message("varietyMessage", "Variety saved successfully.");
@@ -317,12 +290,7 @@ document.addEventListener("click", async event => {
         if (button.dataset.deleteCategory) {
             if (!confirm("Delete this category and all its varieties?")) return;
 
-            const { error } = await db
-                .from("categories")
-                .delete()
-                .eq("id", button.dataset.deleteCategory);
-
-            if (error) throw error;
+            await api("delete",{table:"categories",id:button.dataset.deleteCategory});
             await refreshDashboard();
         }
 
@@ -348,12 +316,7 @@ document.addEventListener("click", async event => {
         if (button.dataset.deleteVariety) {
             if (!confirm("Delete this variety?")) return;
 
-            const { error } = await db
-                .from("varieties")
-                .delete()
-                .eq("id", button.dataset.deleteVariety);
-
-            if (error) throw error;
+            await api("delete",{table:"varieties",id:button.dataset.deleteVariety});
             await refreshDashboard();
         }
 
@@ -363,9 +326,6 @@ document.addEventListener("click", async event => {
 });
 
 
-// Admin access
-const access = window.adminAuth;
-const recoveryURL = "https://shreeharimarbleandgranite.vercel.app/admin.html";
 let mode = "login";
 let busy = false;
 const notice = (text, error = false) => message("loginMessage", text, error);
@@ -375,14 +335,15 @@ function lock(active) {
     loginSection.querySelectorAll("button,input").forEach(el => el.disabled = active);
     $("loginPassword").disabled = active || mode !== "login";
     $("loginEmail").disabled = active || mode === "change";
-    $("remember").disabled = active || !access.available;
+    $("remember").disabled = active;
     $("emailCode").disabled = active || mode !== "otp";
 }
 function screen(next) {
     mode = next;
     showLogin();
-    $("loginForm").hidden = next === "change" || next === "verify";
-    $("verifyReset").hidden = next !== "verify";
+    $("loginForm").hidden = next === "change" || next === "mfa";
+    $("mfaForm").hidden = next !== "mfa";
+    $("mfaCode").value = "";
     $("newPasswordForm").hidden = next !== "change";
     $("credentials").hidden = next !== "login";
     $("codeFields").hidden = next !== "otp";
@@ -400,7 +361,7 @@ function screen(next) {
         login: ["Admin login", "Sign in to manage your products and photos."],
         request: ["Forgot password?", "Enter your admin email to receive a one-time code."],
         otp: ["Enter reset code", "Use your admin email and the code from the newest message. Never share the code."],
-        verify: ["Reset your password", "Continue only if you requested this email. This link can be used once. Your password will not change until you save a new one."],
+        mfa: ["Two-step verification", "Enter the six-digit code from your authenticator app."],
         change: ["Choose a new password", "Use at least 12 characters. Choose a password you do not use anywhere else."]
     }[next];
     $("authTitle").textContent = title;
@@ -428,202 +389,151 @@ $("forgot").onclick = () => {
     screen("request");
     $("loginEmail").focus();
 };
-$("backLogin").onclick = async () => {
-    if (access.recovery || mode === "change") {
-        lock(true);
-        try { await db.auth.signOut({scope:"local"}); }
-        finally { location.reload(); }
-        return;
-    }
-    screen("login");
-    $("loginEmail").focus();
+let recovery=false;
+let enrolling=null;
+function cancelEnrollment() {
+    $("setupKey").textContent="";
+    $("setupCode").value="";
+    $("enrollForm").hidden=true;
+    enrolling=null;
+}
+function securityState(enabled) {
+    cancelEnrollment();
+    $("enroll").hidden=enabled;
+    $("securityStatus").textContent=enabled ? "Authenticator enabled." :
+        "Add a second sign-in step. Set it up within 10 minutes of a fresh password sign-in.";
+}
+$("enroll").onclick=async()=>{
+    $("enroll").disabled=true;
+    try {
+        const {factor,secret}=await api("enroll");
+        if (!secret || !factor) throw new Error();
+        enrolling=factor;
+        $("setupKey").textContent=secret;
+        $("enrollForm").hidden=false;
+        $("enroll").hidden=true;
+        $("setupCode").focus();
+    } catch {
+        $("securityStatus").textContent="Sign out and sign in again with your password to start setup.";
+    } finally { $("enroll").disabled=false; }
 };
-async function openDashboard() {
-    const {data, error} = await db.auth.getUser();
-    if (error || !await isAdmin(data?.user)) throw new Error("Access denied");
+$("cancelSetup").onclick=()=>securityState(false);
+$("enrollForm").onsubmit=async event=>{
+    event.preventDefault();
+    if (!enrolling || busy) return;
+    busy=true;
+    const factor=enrolling;
+    try {
+        await api("mfa",{factor,code:$("setupCode").value});
+        securityState(true);
+    } catch {
+        $("securityStatus").textContent="Could not verify. Check the current app code and try again.";
+    } finally { $("setupCode").value=""; busy=false; }
+};
+async function finish(result) {
+    if (result.needsMfa) { screen("mfa"); $("mfaCode").focus(); return; }
+    if (!result.signedIn) { screen("login"); return; }
+    if (recovery) { screen("change"); $("newPassword").focus(); return; }
     await refreshDashboard();
+    securityState(result.mfa);
     showDashboard();
 }
-async function discardSession() {
-    try { await db.auth.signOut({scope:"local"}); }
-    catch { /* Local cleanup is required even when offline. */ }
-    finally { access.clear(); }
-}
-$("loginForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    if (busy || !["login","request","otp"].includes(mode)) return;
-    const email = $("loginEmail").value.trim();
-    const save = $("remember").checked;
+async function leave() {
+    if (busy) return;
     lock(true);
+    cancelEnrollment();
     try {
-        if (mode === "otp") {
-            const token = $("emailCode").value.trim();
-            $("emailCode").value = "";
-            if (!/^[0-9]{6,10}$/.test(token)) {
-                notice("Enter the digits from the latest email.", true);
-                return;
-            }
-            access.remember(false);
-            notice("Verifying code…");
-            const response = await db.auth.verifyOtp({email, token, type:"recovery"});
-            if (response.error) {
-                notice(response.error.status === 429 ? "Too many attempts. Please wait before trying again." :
-                    "Check your email address and the latest code. If it expired, request a new code.", true);
-                return;
-            }
-            try { await acceptRecovery(response); }
-            catch { await failedRecovery(); }
-            return;
-        }
-        if (mode === "request") {
-            notice("Requesting a code…");
-            const {error} = await db.auth.resetPasswordForEmail(email, {redirectTo:recoveryURL});
-            if (error) {
-                notice(error.status === 429 ? "Too many requests. Please wait before trying again." :
-                    "Could not request a code. Check your connection or contact the site owner.", true);
-                return;
-            }
-            screen("otp");
-            notice("Check your inbox and spam folder for the latest reset code.");
-            return;
-        }
-        notice("Checking access…");
-        access.remember(save);
-        const {data, error} = await db.auth.signInWithPassword({
-            email, password:$("loginPassword").value
-        });
-        if (error?.status === 429 || error?.code === "invalid_credentials") {
-            await discardSession();
-            notice(error.status === 429 ? "Too many attempts. Wait before trying again." :
-                "Check your email and password. If autofill used an old password, type the new one.", true);
-            return;
-        }
-        if (error || !data?.session) throw new Error("Sign-in failed");
-        await openDashboard();
+        await api("logout");
+        location.replace(location.pathname);
     } catch {
-        if (mode === "login") await discardSession();
-        notice(mode === "login" ? "Sign-in failed. Check your details and admin access." :
-            "Check your connection and try again.", true);
-    } finally {
-        $("loginPassword").value = "";
-        $("loginPassword").type = "password";
-        document.querySelector('[data-reveal="loginPassword"]').textContent = "Show";
+        alert("Sign-out failed. Check your connection and try again.");
         lock(false);
     }
-});
-
-$("newPasswordForm").addEventListener("submit", async event => {
+}
+logoutBtn.onclick=leave;
+$("backLogin").onclick=()=>{
+    if (mode==="mfa" || mode==="change") return leave();
+    recovery=false;
+    screen("login");
+};
+function authError(err,fallback) {
+    notice(err.status===429 ? "Too many attempts. Wait before trying again." :
+        err.status===502 ? "Service unavailable. Try again shortly." : fallback,true);
+}
+$("loginForm").onsubmit=async event=>{
     event.preventDefault();
-    if (mode !== "change" || busy) return;
-    const password = $("newPassword").value;
-    if (password.length < 12 || password !== $("confirmPassword").value) {
-        notice("Enter the same password of at least 12 characters twice.", true);
+    if (busy) return;
+    const email=$("loginEmail").value.trim();
+    lock(true);
+    try {
+        if (mode==="request") {
+            notice("Requesting a code…");
+            await api("recover",{email});
+            screen("otp");
+            notice("Check your inbox and spam folder for the latest reset code.");
+        } else if (mode==="otp") {
+            notice("Verifying code…");
+            recovery=true;
+            await finish(await api("otp",{email,code:$("emailCode").value.trim()}));
+        } else if (mode==="login") {
+            notice("Checking access…");
+            recovery=false;
+            await finish(await api("login",{email,password:$("loginPassword").value,remember:$("remember").checked}));
+        }
+    } catch (err) {
+        authError(err,mode==="login" ? "Check your email, password and admin access." :
+            mode==="request" ? "Unable to request a code. Try again later." : "Check your email and the newest code.");
+    } finally {
+        $("loginPassword").value="";
+        $("loginPassword").type="password";
+        document.querySelector('[data-reveal="loginPassword"]').textContent="Show";
+        $("emailCode").value="";
+        lock(false);
+    }
+};
+$("mfaForm").onsubmit=async event=>{
+    event.preventDefault();
+    if (mode!=="mfa" || busy) return;
+    lock(true);
+    try { await finish(await api("mfa",{code:$("mfaCode").value})); }
+    catch (err) { authError(err,"Check your authenticator code or sign in again."); }
+    finally { $("mfaCode").value=""; lock(false); }
+};
+$("newPasswordForm").onsubmit=async event=>{
+    event.preventDefault();
+    if (mode!=="change" || busy) return;
+    const password=$("newPassword").value;
+    if (password.length<12 || password!==$("confirmPassword").value || new TextEncoder().encode(password).length>72) {
+        notice("Enter matching passwords of at least 12 characters and at most 72 bytes.",true);
         return;
     }
     lock(true);
-    notice("Updating password…");
     try {
-        const {error} = await db.auth.updateUser({password});
-        if (error) {
-            notice("Choose a different password or request a new reset code.", true);
-            return;
-        }
-        $("newPasswordForm").reset();
-        let revoked = false;
-        try { revoked = !(await db.auth.signOut({scope:"global"})).error; } catch {}
-        access.clear();
-        try {
-            sessionStorage.setItem("shree-hari-reset-result", revoked ? "done" : "local");
-        } catch { /* Session may be unavailable in a private window. */ }
-        location.reload();
-    } catch {
-        notice("Could not update the password. Request a fresh code if needed.", true);
-    } finally { lock(false); }
-});
-logoutBtn.addEventListener("click", async () => {
-    logoutBtn.disabled = true;
-    showLogin();
-    lock(true);
-    try { await discardSession(); } finally { location.reload(); }
-});
-window.addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
-window.addEventListener("storage", e => {
-    if ((e.key === adminKey || e.key === null) && !e.newValue && !dashboardSection.hidden) location.reload();
-});
-db.auth.onAuthStateChange(event => {
-    if (event === "SIGNED_OUT" && !dashboardSection.hidden) location.reload();
-});
-async function acceptRecovery(result) {
-    const {data, error} = result;
-    if (error || !data?.session || !await isAdmin(data.user)) throw new Error("Invalid recovery");
-    screen("change");
-    $("authTitle").focus();
-}
-async function failedRecovery() {
-    try { await db.auth.signOut({scope:"local"}); } catch {}
-    screen("request");
-    notice("Could not verify this link. Request a new code and enter it here.", true);
-}
-// Require an explicit action so simply previewing the email cannot redeem the link.
-function prepareRecovery(token) {
-    screen("verify");
-    $("verifyReset").onclick = async () => {
-        if (busy || mode !== "verify" || !token) return;
-        lock(true);
-        notice("Checking your reset link…");
-        try {
-            const result = await db.auth.verifyOtp({type:"recovery", token_hash:token});
-            await acceptRecovery(result);
-        } catch {
-            await failedRecovery();
-        } finally {
-            token = null;
-            $("verifyReset").onclick = null;
-            lock(false);
-        }
-    };
-}
+        const result=await api("password",{password});
+        recovery=false;
+        screen("login");
+        notice(result.revoked ? "Password updated. Sign in with your new password." :
+            "Password updated. Other sessions might still be active.",!result.revoked);
+    } catch(err) { authError(err,"Choose another password or request a fresh code."); }
+    finally { lock(false); }
+};
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
+window.addEventListener("pagehide",cancelEnrollment);
 async function startAdmin() {
     lock(true);
     screen("login");
-    $("remember").checked = false;
+    $("remember").checked=false;
+    const params=new URLSearchParams(location.search);
+    const codeEntry=params.get("reset")==="email-code";
+    const oldLink=location.hash || params.has("code") || params.has("error");
+    if (codeEntry || oldLink) history.replaceState(null,"",location.pathname);
     try {
-        if (access.recovery) {
-            if (access.codeEntry) {
-                screen("otp");
-                return;
-            }
-            const token = access.takeToken();
-            if (token) {
-                prepareRecovery(token);
-                return;
-            }
-            // Older messages used the PKCE redirect. Keep those working on the originating device.
-            notice("Checking the reset link…");
-            if (!access.code || !access.available) throw new Error("Invalid link");
-            await acceptRecovery(await db.auth.exchangeCodeForSession(access.code));
-            return;
-        }
-        if (!access.available) {
-            notice("Browser storage is disabled. Enable it to remember this device.", true);
-        }
-        if (access.available) {
-            const result = sessionStorage.getItem("shree-hari-reset-result");
-            sessionStorage.removeItem("shree-hari-reset-result");
-            if (result) notice(result === "done" ? "Password updated. Sign in with your new password." :
-                "Password updated. Sign out other devices manually.", result !== "done");
-        }
-        const {data,error} = await db.auth.getSession();
-        if (error) throw error;
-        if (data?.session) await openDashboard();
-    } catch {
-        if (access.recovery) {
-            await failedRecovery();
-        } else {
-            await discardSession();
-            screen("login");
-            notice("Could not verify your saved session. Sign in again.", true);
-        }
-    } finally { lock(false); }
+        if (codeEntry) screen("otp");
+        else if (oldLink) {
+            screen("request");
+            notice("Request a new email code to reset your password.");
+        } else await finish(await api("status"));
+    } catch { screen("login"); notice("Could not restore your session. Please sign in.",true); }
+    finally { lock(false); }
 }
 startAdmin();
