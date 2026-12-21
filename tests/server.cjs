@@ -7,12 +7,21 @@ const id='40e3a537-6cf0-4d02-87c5-42242060ac9c';
 const origin='https://shreeharimarbleandgranite.vercel.app';
 const makeToken=(aal='aal1',method='password')=>'test.'+Buffer.from(JSON.stringify({aal,amr:[{method,timestamp:Date.now()/1000}]})).toString('base64url')+'.test';
 const token=makeToken();
-let isAdmin=true,factors=[],calls=0;
+let isAdmin=true,factors=[],calls=0, logoutMode='ok',refreshes=0;
+const logs=[];
+const originalLog=console.info;
+console.info=line=>logs.push(line);
 global.fetch=async (url,opt)=>{
     calls++;
     assert.equal(opt.redirect,'error');
     assert.equal(new URL(url).origin,'https://smrgyqpcqohztlzpvufi.supabase.co');
     const json=v=>new Response(JSON.stringify(v));
+    if(url.includes('/logout?')) {
+        if (logoutMode==='offline') throw new Error('unreachable');
+        if (opt.headers.Authorization==='Bearer expired') return new Response('{}',{status:401});
+        return new Response(null,{status:204});
+    }
+    if(url.includes('grant_type=refresh_token')) refreshes++;
     if(url.includes('/token?'))return json({access_token:token,refresh_token:'mock-refresh'});
     if(url.endsWith('/user'))return json({id,factors});
     if(url.endsWith('/challenge'))return json({id});
@@ -59,5 +68,21 @@ async function run(body,changes={}){
     assert.equal((await run(null,{method:'GET',cookies:{}})).body.categories.length,1);
     for(let i=0;i<3;i++)assert.equal((await run({action:'recover',email:'tester@example.org'})).status,200);
     assert.equal((await run({action:'recover',email:'tester@example.org'})).status,429);
+    const expired={cookies:{'__Host-sh-a':'expired','__Host-sh-r':'mock-refresh'}};
+    const logout=await run({action:'logout'},expired);
+    assert.equal(logout.body.revoked,true);
+    assert.equal(refreshes,1);
+    assert(logout.headers['Set-Cookie'].every(line=>line.includes('Max-Age=0')));
+    logoutMode='offline';
+    const offline=await run({action:'logout'});
+    assert.equal(offline.body.revoked,false);
+    assert(offline.headers['Set-Cookie'].every(line=>line.includes('Max-Age=0')));
+    const recover={action:'recover',email:'tester@example.org'};
+    assert.equal((await run(recover,{headers:{origin,'content-type':'application/json','x-sh-admin':'1','x-vercel-forwarded-for':'192.0.2.2'}})).status,429);
+    console.info=originalLog;
+    assert(logs.length && logs.every(s=>Object.keys(JSON.parse(s)).join(',')==='event,status'));
+    assert(!logs.join('').includes('tester@example.org'));
+    assert(!logs.join('').includes(token));
+    console.log('PASS logout refresh, failure reporting, redacted events, account throttle');
     console.log('PASS origin, missing session, role, cookie flags, IDs, writable fields, MFA, recovery, images, catalogue, throttling');
 })().catch(err=>{console.error(err);process.exitCode=1});

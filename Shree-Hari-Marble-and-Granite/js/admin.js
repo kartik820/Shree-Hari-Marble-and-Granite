@@ -443,7 +443,11 @@ async function leave() {
     lock(true);
     cancelEnrollment();
     try {
-        await api("logout");
+        const result=await api("logout");
+        if (result.revoked===false) {
+            showLogin();
+            alert("Cookies cleared on this device. Server sign-out could not be confirmed. Close all admin tabs and contact the owner if needed.");
+        }
         location.replace(location.pathname);
     } catch {
         alert("Sign-out failed. Check your connection and try again.");
