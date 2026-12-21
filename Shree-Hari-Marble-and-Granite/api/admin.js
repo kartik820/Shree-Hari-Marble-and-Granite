@@ -100,6 +100,7 @@ function record(table,input) {
 }
 async function handle(req,res) {
     if (req.method==='GET') {
+        if (req.headers.origin && req.headers.origin!==ORIGIN) fail(403);
         const data=await catalogue();
         res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
         return data;
@@ -182,7 +183,7 @@ async function handle(req,res) {
     if (session) cookies(res,session,remember);
     if (['status','login','otp','mfa'].includes(action)) return {signedIn:true,mfa:action==='mfa'||!!factors.length};
     if (action==='enroll') {
-        if (factors.length || claims.amr?.[0]?.method!=='password' || Date.now()/1000-claims.amr[0].timestamp>600) fail(403);
+        if (factors.length || !claims.amr?.some(m=>m.method==='password' && Date.now()/1000-m.timestamp<600)) fail(403);
         limit('enroll'+user.id,4);
         const data=await auth('factors',{factor_type:'totp',friendly_name:'Shree Hari '+randomUUID().slice(0,8),issuer:'Shree Hari'},token);
         return {factor:data.id,secret:data.totp.secret};
@@ -213,7 +214,10 @@ module.exports=async (req,res)=>{
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('Vary','Origin');
     res.setHeader('X-Content-Type-Options','nosniff');
-    try { res.status(200).json(await handle(req,res)); }
+    try {
+        const result = await handle(req,res);
+        res.status(200).json(result);
+    }
     catch (err) {
         const status=[400,401,403,405,409,415,429].includes(err.status)?err.status:502;
         res.status(status).json({code:['image','23505','PT429'].includes(err.code)?err.code:'denied'});

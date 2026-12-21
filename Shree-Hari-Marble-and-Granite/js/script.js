@@ -189,7 +189,7 @@ if (!["en","gu"].includes(currentLanguage)) {
 
 // SUPABASE
 
-const supabaseDB = window.supabaseClient;
+
 const productsGrid = document.querySelector(".products-grid");
 
 let dynamicCategories = [];
@@ -285,17 +285,9 @@ function getText(key) {
 }
 
 function getStorageImageURL(path) {
-    if (!supabaseDB || !/^(categories|varieties)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|webp|avif)$/.test(path)) return "";
+    if (!/^(categories|varieties)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|webp|avif)$/.test(path)) return "";
 
-    try {
-        const { data } = supabaseDB.storage
-            .from("product-images")
-            .getPublicUrl(path);
-
-        return data?.publicUrl || "";
-    } catch {
-        return "";
-    }
+    return "https://smrgyqpcqohztlzpvufi.supabase.co/storage/v1/object/public/product-images/" + path;
 }
 
 
@@ -559,29 +551,15 @@ function renderDynamicProducts() {
 // LOAD DATABASE CATALOGUE
 
 async function loadPublicCatalogue() {
-    if (!supabaseDB || !productsGrid) {
+    if (!productsGrid) {
         return;
     }
 
     try {
-        const [categoryResult, varietyResult] = await Promise.all([
-            supabaseDB
-                .from("categories")
-                .select("id,slug,name_en,name_gu,description_en,description_gu,image_path,is_active")
-                .order("sort_order"),
-
-            supabaseDB
-                .from("varieties")
-                .select("id,category_id,name_en,name_gu,description_en,description_gu,image_path,is_active,colour,size,thickness,finish")
-                .order("sort_order")
-        ]);
-
-        if (categoryResult.error) throw categoryResult.error;
-        if (varietyResult.error) throw varietyResult.error;
-
-        const categories = categoryResult.data || [];
-        const varieties = varietyResult.data || [];
-
+        const response = await fetch("/api/admin", {credentials:"omit",redirect:"error"});
+        if (!response.ok) return;
+        const {categories,varieties} = await response.json();
+        if (!Array.isArray(categories) || !Array.isArray(varieties)) return;
         dynamicCategories = categories.filter(
             item => item.is_active !== false
         );

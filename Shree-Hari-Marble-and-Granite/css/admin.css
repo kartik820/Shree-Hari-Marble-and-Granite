@@ -297,3 +297,8 @@ button:disabled{opacity:.58;cursor:wait}
     .auth-options{gap:0 8px}
     .dashboard-grid{grid-template-columns:minmax(0,1fr)}
 }
+#setupKey{display:block;overflow-wrap:anywhere;padding:12px;margin:12px 0;background:#f4eee4;color:#25201a;font-size:16px;user-select:all}
+#enrollForm{max-width:32rem}
+#mfaForm:not([hidden]){display:grid;gap:8px}
+#securityStatus{margin-bottom:12px}
+#dashboardSection>.panel{margin-bottom:18px}

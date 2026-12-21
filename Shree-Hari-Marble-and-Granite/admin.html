@@ -8,7 +8,7 @@
     <meta name="referrer" content="no-referrer">
     <link rel="icon" href="images/logo.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
-    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/admin.css?v=security3">
 </head>
 <body>
 
@@ -53,7 +53,11 @@
             </form>
             <button type="button" id="haveCode" hidden>Enter a code I already have</button>
             <button type="button" id="requestAgain" hidden>Request a new code</button>
-            <button class="primary-btn" type="button" id="verifyReset" hidden>Continue to reset password</button>
+            <form id="mfaForm" hidden method="post">
+                <label for="mfaCode">Authenticator code</label>
+                <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                <button class="primary-btn" type="submit">Verify and continue</button>
+            </form>
             <form id="newPasswordForm" method="post" hidden>
                 <label for="newPassword">New password</label>
                 <div class="password-wrap">
@@ -73,6 +77,19 @@
     <!-- DASHBOARD -->
     <section id="dashboardSection" hidden>
 
+        <section class="panel" aria-label="Account security">
+            <h2>Two-step verification</h2>
+            <p id="securityStatus" role="status"></p>
+            <button type="button" class="secondary-btn" id="enroll" hidden>Set up authenticator</button>
+            <form id="enrollForm" hidden method="post">
+                <p>In your authenticator app, add a time-based key for Shree Hari. Keep the key private. You will need the app to sign in and reset your password.</p>
+                <code id="setupKey" dir="ltr"></code>
+                <label for="setupCode">Enter the app’s six-digit code</label>
+                <input id="setupCode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+                <button type="submit" class="primary-btn">Enable two-step verification</button>
+                <button type="button" class="secondary-btn" id="cancelSetup">Cancel</button>
+            </form>
+        </section>
         <div class="welcome-row">
             <div>
                 <h1>Dashboard</h1>
@@ -170,9 +187,8 @@
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" crossorigin="anonymous"></script>
-<script src="js/supabase.js?v=20261221-sec2"></script>
-<script src="js/admin.js?v=20261221-sec2"></script>
+<script src="js/supabase.js?v=security3"></script>
+<script src="js/admin.js?v=security3"></script>
 
 </body>
 </html>
