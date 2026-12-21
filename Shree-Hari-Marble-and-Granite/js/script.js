@@ -6,8 +6,8 @@ const translations = {
         navAbout: "About Us",
         navContact: "Contact",
         heroEyebrow: "QUALITY • TRUST • EXPERIENCE",
-        heroTitle: "Marble & granite for your space",
-        heroDescription: "Discover quality Marble, Granite, Green Marble, Kota Stone and Artificial Marble at reasonable market prices.",
+        heroTitle: "Marble & Granite in Botad",
+        heroDescription: "Visit our factory on Turkha Road, Botad to compare marble, granite and Kota stone. We cut and polish stone for retail and wholesale orders.",
         exploreProducts: "Explore Products",
         callUs: "Call Us",
         yearsExperience: "Years Experience",
@@ -93,8 +93,8 @@ const translations = {
         navAbout: "અમારા વિશે",
         navContact: "સંપર્ક",
         heroEyebrow: "ગુણવત્તા • વિશ્વાસ • અનુભવ",
-        heroTitle: "તમારી જગ્યાને આપો કુદરતી સુંદરતા",
-        heroDescription: "વાજબી બજાર ભાવે ગુણવત્તાયુક્ત માર્બલ, ગ્રેનાઇટ, ગ્રીન માર્બલ, કોટા સ્ટોન અને આર્ટિફિશિયલ માર્બલ મેળવો.",
+        heroTitle: "બોટાદમાં માર્બલ અને ગ્રેનાઇટ",
+        heroDescription: "માર્બલ, ગ્રેનાઇટ અને કોટા સ્ટોનની સરખામણી કરવા બોટાદમાં તુરખા રોડ પર અમારી ફેક્ટરીની મુલાકાત લો. છૂટક અને જથ્થાબંધ ઓર્ડર માટે કટિંગ અને પોલિશિંગ કરી આપીએ છીએ.",
         exploreProducts: "પ્રોડક્ટ્સ જુઓ",
         callUs: "કોલ કરો",
         yearsExperience: "વર્ષનો અનુભવ",
@@ -666,6 +666,10 @@ window.addEventListener("load", updateActiveNavigation);
 
 // Display strings shared by catalogue tools and static sections.
 const labels = {
+    guideLabel:["Buying stone in Botad","બોટાદમાં પથ્થર ખરીદતાં પહેલાં"],
+    guideMarble:["Marble for floors","ફ્લોર માટે માર્બલ"],
+    guideGranite:["Granite for kitchens","રસોડા માટે ગ્રેનાઇટ"],
+    guideKota:["Kota stone finishes","કોટા સ્ટોનની ફિનિશ"],
     experience:["15 years of experience","15 વર્ષનો અનુભવ"], services:["Cutting & polishing","કટિંગ અને પોલિશિંગ"],
     retail:["Retail","છૂટક"], wholesale:["& wholesale","અને જથ્થાબંધ વેચાણ"],
     commitment:["OUR COMMITMENT","અમારી પ્રતિબદ્ધતા"], promise:["We stand behind the stone you choose.","તમારી પસંદગીના પથ્થરની ગુણવત્તા માટે અમે જવાબદાર છીએ."],

@@ -23,7 +23,11 @@ const files = [
   "robots.txt",
   "sitemap.xml",
   "privacy.html",
-  "css/privacy.css"
+  "css/privacy.css",
+  "marble-botad.html",
+  "granite-botad.html",
+  "kota-stone-botad.html",
+  "css/guides.css"
 ];
 for (const file of files) {
     const destination = path.join('dist',file);
