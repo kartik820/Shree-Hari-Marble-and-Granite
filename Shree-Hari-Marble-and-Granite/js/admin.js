@@ -361,7 +361,7 @@ function lock(active) {
     $("loginPassword").disabled = active || mode !== "login";
     $("loginEmail").disabled = active || mode === "change";
     $("remember").disabled = active || !access.available;
-    $("forgot").disabled = active || !access.available;
+    $("emailCode").disabled = active || mode !== "otp";
 }
 function screen(next) {
     mode = next;
@@ -370,6 +370,10 @@ function screen(next) {
     $("verifyReset").hidden = next !== "verify";
     $("newPasswordForm").hidden = next !== "change";
     $("credentials").hidden = next !== "login";
+    $("codeFields").hidden = next !== "otp";
+    $("haveCode").hidden = next !== "request";
+    $("requestAgain").hidden = next !== "otp";
+    $("emailCode").value = "";
     $("backLogin").hidden = next === "login";
     $("loginPassword").value = "";
     $("newPasswordForm").reset();
@@ -379,13 +383,14 @@ function screen(next) {
     }
     const [title, hint] = {
         login: ["Admin login", "Sign in to manage your products and photos."],
-        request: ["Forgot password?", "Enter your admin email. Use only the newest reset email."],
+        request: ["Forgot password?", "Enter your admin email to receive a one-time code."],
+        otp: ["Enter reset code", "Use your admin email and the code from the newest message. Never share the code."],
         verify: ["Reset your password", "Continue only if you requested this email. This link can be used once. Your password will not change until you save a new one."],
         change: ["Choose a new password", "Use at least 12 characters. Choose a password you do not use anywhere else."]
     }[next];
     $("authTitle").textContent = title;
     $("authHint").textContent = hint;
-    $("submitLogin").textContent = next === "request" ? "Send reset link" : "Sign in";
+    $("submitLogin").textContent = next === "request" ? "Send reset code" : next === "otp" ? "Verify code" : "Sign in";
     notice("");
     lock(busy);
 }
@@ -396,12 +401,20 @@ for (const b of document.querySelectorAll("[data-reveal]")) {
         b.textContent = field.type === "password" ? "Show" : "Hide";
     });
 }
+$("haveCode").onclick = () => {
+    screen("otp");
+    ($("loginEmail").value ? $("emailCode") : $("loginEmail")).focus();
+};
+$("requestAgain").onclick = () => {
+    screen("request");
+    $("loginEmail").focus();
+};
 $("forgot").onclick = () => {
     screen("request");
     $("loginEmail").focus();
 };
 $("backLogin").onclick = async () => {
-    if (access.recovery) {
+    if (access.recovery || mode === "change") {
         lock(true);
         try { await db.auth.signOut({scope:"local"}); }
         finally { location.reload(); }
@@ -423,20 +436,40 @@ async function discardSession() {
 }
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
-    if (busy || mode === "change") return;
+    if (busy || !["login","request","otp"].includes(mode)) return;
     const email = $("loginEmail").value.trim();
     const save = $("remember").checked;
     lock(true);
     try {
+        if (mode === "otp") {
+            const token = $("emailCode").value.trim();
+            $("emailCode").value = "";
+            if (!/^[0-9]{6,10}$/.test(token)) {
+                notice("Enter the digits from the latest email.", true);
+                return;
+            }
+            access.remember(false);
+            notice("Verifying code…");
+            const response = await db.auth.verifyOtp({email, token, type:"recovery"});
+            if (response.error) {
+                notice(response.error.status === 429 ? "Too many attempts. Please wait before trying again." :
+                    "Check your email address and the latest code. If it expired, request a new code.", true);
+                return;
+            }
+            try { await acceptRecovery(response); }
+            catch { await failedRecovery(); }
+            return;
+        }
         if (mode === "request") {
-            notice("Requesting a link…");
+            notice("Requesting a code…");
             const {error} = await db.auth.resetPasswordForEmail(email, {redirectTo:recoveryURL});
             if (error) {
                 notice(error.status === 429 ? "Too many requests. Please wait before trying again." :
-                    "Could not request a link. Check your connection or contact the site owner.", true);
+                    "Could not request a code. Check your connection or contact the site owner.", true);
                 return;
             }
-            notice("Check your inbox and spam folder. Open the latest email and choose Reset password.");
+            screen("otp");
+            notice("Check your inbox and spam folder for the latest reset code.");
             return;
         }
         notice("Checking access…");
@@ -449,7 +482,7 @@ $("loginForm").addEventListener("submit", async event => {
     } catch {
         if (mode === "login") await discardSession();
         notice(mode === "login" ? "Sign-in failed. Check your details and admin access." :
-            "Unable to request a link. Please try again later.", true);
+            "Check your connection and try again.", true);
     } finally {
         $("loginPassword").value = "";
         $("loginPassword").type = "password";
@@ -471,7 +504,7 @@ $("newPasswordForm").addEventListener("submit", async event => {
     try {
         const {error} = await db.auth.updateUser({password});
         if (error) {
-            notice("Choose a different password or request a new reset link.", true);
+            notice("Choose a different password or request a new reset code.", true);
             return;
         }
         $("newPasswordForm").reset();
@@ -483,7 +516,7 @@ $("newPasswordForm").addEventListener("submit", async event => {
         } catch { /* Session may be unavailable in a private window. */ }
         location.reload();
     } catch {
-        notice("Could not update the password. Request a fresh link if needed.", true);
+        notice("Could not update the password. Request a fresh code if needed.", true);
     } finally { lock(false); }
 });
 logoutBtn.addEventListener("click", async () => {
@@ -508,7 +541,7 @@ async function acceptRecovery(result) {
 async function failedRecovery() {
     try { await db.auth.signOut({scope:"local"}); } catch {}
     screen("request");
-    notice("Could not verify this link. Check your connection, then request a new email. Use only the newest link.", true);
+    notice("Could not verify this link. Request a new code and enter it here.", true);
 }
 // Require an explicit action so simply previewing the email cannot redeem the link.
 function prepareRecovery(token) {
@@ -535,6 +568,10 @@ async function startAdmin() {
     $("remember").checked = false;
     try {
         if (access.recovery) {
+            if (access.codeEntry) {
+                screen("otp");
+                return;
+            }
             const token = access.takeToken();
             if (token) {
                 prepareRecovery(token);
@@ -547,7 +584,7 @@ async function startAdmin() {
             return;
         }
         if (!access.available) {
-            notice("Browser storage is disabled. Enable it to remember this device or reset a password.", true);
+            notice("Browser storage is disabled. Enable it to remember this device.", true);
         }
         if (access.available) {
             const result = sessionStorage.getItem("shree-hari-reset-result");

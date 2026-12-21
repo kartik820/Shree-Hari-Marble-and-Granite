@@ -16,7 +16,8 @@ if (adminPage) {
     const code = callback.get("code");
     // Email credentials stay in the fragment, never in HTTP requests or query logs.
     let recoveryToken = fragment.get("recovery_token");
-    const recovery = fragment.has("recovery_token") || callback.has("code") || callback.has("error") || fragment.has("error") || fragment.has("access_token");
+    const codeEntry = callback.get("reset") === "email-code";
+    const recovery = codeEntry || fragment.has("recovery_token") || callback.has("code") || callback.has("error") || fragment.has("error") || fragment.has("access_token");
     if (recovery) history.replaceState(null, "", location.pathname);
 
     // Only PKCE state survives between the request and the email callback.
@@ -45,10 +46,10 @@ if (adminPage) {
         }
     };
     Object.assign(authOptions, {
-        storage, storageKey: adminKey, flowType: "pkce", persistSession: true
+        storage, storageKey: adminKey, flowType: code ? "pkce" : "implicit", persistSession: true
     });
     window.adminAuth = {
-        code, recovery, available,
+        code, recovery, available, codeEntry,
         takeToken() {
             const value = recoveryToken;
             recoveryToken = null;
