@@ -1,5 +1,6 @@
 const BASE = "https://smrgyqpcqohztlzpvufi.supabase.co";
 const KEY = "sb_publishable_T2c4y9rUEFL3WQ5Pp-K82w_xXOnjxyk";
+const {checkBotId}=require('botid/server');
 const { randomUUID, createHash } = require('node:crypto');
 const ORIGIN = 'https://shreeharimarbleandgranite.vercel.app';
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -172,6 +173,32 @@ function record(table,input) {
     }
     return out;
 }
+// Offline screening only on authenticated password changes. Never send
+// credentials to a strength service, cache a user's password or log the result.
+let passwordScreen;
+function screenPassword(password) {
+    if (!passwordScreen) {
+        const {ZxcvbnFactory}=require('@zxcvbn-ts/core');
+        const {dictionary,adjacencyGraphs}=require('@zxcvbn-ts/language-common');
+        passwordScreen=new ZxcvbnFactory({
+            dictionary:{...dictionary,store:['shreehari','shreeharimarbleandgranite','botad','marble','granite']},
+            graphs:adjacencyGraphs
+        });
+    }
+    if (passwordScreen.check(password).score<3) fail(400,'weakPassword');
+}
+async function checkEnquiryBrowser() {
+    // Only Vercel's per-request verdict can authorize this operation.
+    // Never accept a verdict or a development override in the request body.
+    let verdict;
+    try {
+        verdict=await checkBotId({
+            developmentOptions:{isDevelopment:false},
+            advancedOptions:{checkLevel:'basic'}
+        });
+    } catch { fail(503); }
+    if (verdict?.isHuman!==true || verdict.isBot!==false || verdict.bypassed===true) fail(403);
+}
 async function handle(req,res) {
     if (req.method==='GET') {
         if (req.headers.origin && req.headers.origin!==ORIGIN) fail(403);
@@ -190,7 +217,9 @@ async function handle(req,res) {
     const ip=digest(String(h['x-vercel-forwarded-for'] || h['x-real-ip'] || 'unknown'));
     if (action==='enquiry') {
         limit('enquiry:'+ip,5);
-        await upstream('/rest/v1/customer_enquiries',null,'POST',enquiryRecord(b),{Prefer:'return=minimal'});
+        const entry=enquiryRecord(b);
+        await checkEnquiryBrowser();
+        await upstream('/rest/v1/customer_enquiries',null,'POST',entry,{Prefer:'return=minimal'});
         return {received:true};
     }
     if (authActions.has(action)) limit('auth:'+ip,30);
@@ -272,6 +301,7 @@ async function handle(req,res) {
     if (action==='password') {
         if (!claims.amr?.some(m=>m.method==='otp' && Date.now()/1000-m.timestamp<900)) fail(403);
         if (typeof password!=='string'||password.length<12||Buffer.byteLength(password)>72) fail(400);
+        screenPassword(password);
         await upstream('/auth/v1/user',token,'PUT',{password});
         cookies(res,null);
         const revoked=await auth('logout?scope=global',{},token).then(()=>true,()=>false);
@@ -322,8 +352,8 @@ module.exports=async (req,res)=>{
         res.status(200).json(result);
     }
     catch (err) {
-        const status=[400,401,403,405,409,415,429].includes(err.status)?err.status:502;
+        const status=[400,401,403,405,409,415,429,503].includes(err.status)?err.status:502;
         logEvent(event,status);
-        res.status(status).json({code:['image','23505','PT429'].includes(err.code)?err.code:'denied'});
+        res.status(status).json({code:['image','23505','PT429','weakPassword'].includes(err.code)?err.code:'denied'});
     }
 };

@@ -133,6 +133,7 @@ const adminWords={
     "Enter matching passwords of at least 12 characters and at most 72 bytes.": "સરખા પાસવર્ડ લખો: ઓછામાં ઓછા 12 અક્ષર અને મહત્તમ 72 બાઇટ.",
     "Password updated. Sign in with your new password.": "પાસવર્ડ બદલાઈ ગયો. નવા પાસવર્ડથી લૉગિન કરો.",
     "Password updated. Other sessions might still be active.": "પાસવર્ડ બદલાઈ ગયો. અન્ય સેશન ચાલુ હોઈ શકે છે.",
+    "Choose a less predictable password. Try several unrelated words.": "આ પાસવર્ડ સહેલાઈથી ધારી શકાય છે. એકબીજા સાથે સંબંધ ન હોય એવા કેટલાક શબ્દો ભેગા કરીને નવો પાસવર્ડ બનાવો.",
     "Choose another password or request a fresh code.": "બીજો પાસવર્ડ પસંદ કરો અથવા નવો કોડ મંગાવો.",
     "Request a new email code to reset your password.": "પાસવર્ડ રીસેટ કરવા નવો ઈમેલ કોડ મંગાવો.",
     "Could not restore your session. Please sign in.": "સેશન ફરી શરૂ કરી શક્યા નહીં. લૉગિન કરો.",
@@ -765,7 +766,10 @@ $("newPasswordForm").onsubmit=async event=>{
         screen("login");
         notice(result.revoked ? "Password updated. Sign in with your new password." :
             "Password updated. Other sessions might still be active.",!result.revoked);
-    } catch(err) { authError(err,"Choose another password or request a fresh code."); }
+    } catch(err) {
+        if (err.code==="weakPassword") notice("Choose a less predictable password. Try several unrelated words.",true);
+        else authError(err,"Choose another password or request a fresh code.");
+    }
     finally { lock(false); }
 };
 window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});

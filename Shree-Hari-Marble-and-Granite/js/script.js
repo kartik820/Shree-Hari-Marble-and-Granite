@@ -710,6 +710,7 @@ const labels = {
     chooseLanguage:["Select language","ભાષા પસંદ કરો"],
     guideNav:["Stone guides","પથ્થર ખરીદવાની માર્ગદર્શિકા"],
     businessHome:["Shree Hari Marble and Granite Home","Shree Hari Marble and Granite હોમ"],
+    verificationError:["We could not verify this browser. Reload the page or contact us on WhatsApp.","બ્રાઉઝરની ચકાસણી થઈ શકી નથી. પેજ ફરી ખોલો અથવા WhatsApp પર સંપર્ક કરો."],
     rateMessage:["Too many enquiries. Please wait before sending another, or contact us on WhatsApp.","હમણાં ઘણી પૂછપરછ મળી છે. થોડી વાર પછી મોકલો અથવા WhatsApp પર સંપર્ક કરો."],
     invalidName:["Enter your name.","તમારું નામ લખો."],
     offlineNotice:["Showing a saved catalogue. Please confirm details with the factory.","સાચવેલો કેટલોગ દેખાય છે. તાજી માહિતી માટે ફેક્ટરીનો સંપર્ક કરો."],
@@ -951,6 +952,19 @@ function calculate() {
         ? area.toLocaleString("en-IN",{maximumFractionDigits:4})+" "+getText("areaUnit") : "";
 }
 byId("requestQuote").oninput=()=>{clearLeadStatus();calculate();};
+// Download and start Basic protection only when a visitor chooses the direct
+// enquiry option. It never intercepts the admin page, catalogue GET or WhatsApp.
+let enquiryGuard;
+function prepareEnquiry() {
+    return enquiryGuard ??= import("./enquiry-guard.js?v=1.5.17")
+        .then(({initBotId})=>{
+            initBotId({protect:[{path:"/api/admin",method:"POST",advancedOptions:{checkLevel:"basic"}}]});
+            return true;
+        }).catch(()=>{enquiryGuard=undefined;return false;});
+}
+document.querySelector(".enquiry-option").addEventListener("toggle",event=>{
+    if(event.target.open)void prepareEnquiry();
+});
 byId("directEnquiry").oninput=clearLeadStatus;
 byId("requestQuote").onsubmit=event=>{
     event.preventDefault();
@@ -988,8 +1002,23 @@ byId("directEnquiry").onsubmit=async event=>{
     }
     button.disabled=true;status.textContent="";
     const version=++leadVersion;
+    // Also bound the wait for the verification script, before native fetch starts.
+    const controller=new AbortController();
+    let timer;
+    const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>{controller.abort();reject(new Error("timeout"));},25000);
+    });
     try{
-        const response=await fetch("/api/admin",{method:"POST",credentials:"omit",redirect:"error",headers:{"Content-Type":"application/json","X-SH-Admin":"1"},body:JSON.stringify(data)});
+        const ready=await Promise.race([prepareEnquiry(),deadline]);
+        if(version!==leadVersion)return;
+        if(!ready){status.textContent=getText("verificationError");return;}
+        const response=await Promise.race([fetch("/api/admin",{method:"POST",credentials:"omit",redirect:"error",
+            headers:{"Content-Type":"application/json","X-SH-Admin":"1"},body:JSON.stringify(data),
+            signal:controller.signal}),deadline]);
+        if(response.status===403 || response.status===503){
+            if(version===leadVersion)status.textContent=getText("verificationError");
+            return;
+        }
         if(response.status===429){
             if(version===leadVersion)status.textContent=getText("rateMessage");
             return;
@@ -1001,7 +1030,7 @@ byId("directEnquiry").onsubmit=async event=>{
         choice.value=materialId;calculate();
         status.textContent=getText("enquirySent");
     }catch{if(version===leadVersion)status.textContent=getText("enquiryError");}
-    finally{button.disabled=false;}
+    finally{clearTimeout(timer);button.disabled=false;}
 };
 const mapBox=document.querySelector(".map");
 mapBox.ontoggle=()=>{

@@ -35,6 +35,13 @@ for (const file of files) {
     fs.copyFileSync(file,destination);
 }
 
+// Bundle only the pinned, framework-independent browser module. The site uses
+// plain JavaScript, so supply the production build constant at build time.
+const browserModule = path.join(path.dirname(require.resolve('botid/client/core')), 'index.mjs');
+const client = fs.readFileSync(browserModule, 'utf8')
+    .replaceAll('process.env.NODE_ENV', JSON.stringify('production'));
+fs.writeFileSync('dist/js/enquiry-guard.js', client);
+
 // Use the emblem above the wordmark so it stays legible in small search icons.
 const sharp = require('sharp');
 async function writeIcons() {

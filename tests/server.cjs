@@ -1,6 +1,15 @@
 const assert = require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../Shree-Hari-Marble-and-Granite');
+// Stub only the provider here. Production has no test key or bypass switch.
+const botModule=require.resolve('botid/server',{paths:[root]});
+let verdict={isBot:false,isHuman:true,bypassed:false},checks=0;
+require.cache[botModule]={loaded:true,exports:{checkBotId:async opts=>{
+    assert.deepEqual(opts,{developmentOptions:{isDevelopment:false},advancedOptions:{checkLevel:'basic'}});
+    checks++;
+    if(verdict instanceof Error)throw verdict;
+    return verdict;
+}}};
 const handler=require(path.join(root,'api/admin.js'));
 const sharp=require(require.resolve('sharp',{paths:[root]}));
 const id='40e3a537-6cf0-4d02-87c5-42242060ac9c';
@@ -70,6 +79,16 @@ async function run(body,changes={}){
     assert.equal((await run({...write,record:{...write.record,additional_images:["https://example.org/x"]}})).status,400);
     assert.equal((await run({...write,record:{...write.record,additional_images:Array(5).fill(photo)}})).status,400);
     const enquiry={action:'enquiry',customer_name:'Synthetic test',phone:'9999990000',material:'Stone',area_sqft:20,notes:''};
+    assert.equal(checks,0);
+    const protectedClient={cookies:{},headers:{origin,'content-type':'application/json','x-sh-admin':'1','x-vercel-forwarded-for':'192.0.2.83'}};
+    const before=calls;
+    for (verdict of [{isBot:true,isHuman:false},{},{isBot:false,isHuman:true,bypassed:true},new Error('offline')]){
+        assert.equal((await run(enquiry,protectedClient)).status,verdict instanceof Error?503:403);
+    }
+    assert.equal((await run({...enquiry,isHuman:true},protectedClient)).status,400);
+    assert.equal(checks,4);assert.equal(calls,before);assert.equal(latestEnquiry,undefined);
+    verdict={isBot:false,isHuman:true,bypassed:false};
+    console.log('PASS deny bot, bypass, spoof, malformed and unavailable verification before saving');
     assert.equal((await run(enquiry,{cookies:{}})).status,200);
     assert.equal(latestEnquiry.area_sqft,20);
     assert.equal((await run({...enquiry,quantity:3},{cookies:{}})).status,200);
@@ -109,7 +128,14 @@ async function run(body,changes={}){
     assert.equal((await run({action:'mfa',code:'123456'})).body.mfa,true);
     factors=[];
     assert.equal((await run({action:'password',password:'sample phrase'})).status,403);
-    assert.equal((await run({action:'password',password:'sample phrase'},{cookies:{'__Host-sh-a':makeToken('aal1','otp')}})).body.revoked,true);
+    const reset={cookies:{'__Host-sh-a':makeToken('aal1','otp')}};
+    const repeated='1'.repeat(14);
+    assert.equal((await run({action:'password',password:repeated},reset)).body.code,'weakPassword');
+    assert(!logs.join('').includes(repeated));
+    const strong=require('node:crypto').randomBytes(22).toString('base64url');
+    assert.equal((await run({action:'password',password:strong},reset)).body.revoked,true);
+    assert(!logs.join('').includes(strong));
+    console.log('PASS private strength check only on verified password reset');
     const binary={headers:{origin,'content-type':'application/octet-stream','x-sh-admin':'1','x-folder':'categories'}};
     assert.equal((await run(Buffer.from('invalid image'),binary)).status,400);
     const png=await sharp({create:{width:10,height:10,channels:3,background:'white'}}).png().toBuffer();
