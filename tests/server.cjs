@@ -10,6 +10,12 @@ require.cache[botModule]={loaded:true,exports:{checkBotId:async opts=>{
     if(verdict instanceof Error)throw verdict;
     return verdict;
 }}};
+const oidcModule=require.resolve('@vercel/oidc',{paths:[root]});
+const gateway='https://smrgyqpcqohztlzpvufi.supabase.co/functions/v1/enquiry-gateway';
+require.cache[oidcModule]={loaded:true,exports:{getVercelOidcToken:async opts=>{
+    assert.equal(opts.audience,gateway);
+    return 'mock-service';
+}}};
 const handler=require(path.join(root,'api/admin.js'));
 const sharp=require(require.resolve('sharp',{paths:[root]}));
 const id='40e3a537-6cf0-4d02-87c5-42242060ac9c';
@@ -26,6 +32,12 @@ global.fetch=async (url,opt)=>{
     assert.equal(opt.redirect,'error');
     assert.equal(new URL(url).origin,'https://smrgyqpcqohztlzpvufi.supabase.co');
     const json=v=>new Response(JSON.stringify(v));
+    if(url===gateway){
+        assert.equal(opt.headers.Authorization,'Bearer mock-service');
+        const payload=JSON.parse(opt.body);
+        assert.deepEqual(payload,{operation:'check'});
+        return json({ok:true});
+    }
     if(url.includes('/logout?')) {
         if (logoutMode==='offline') throw new Error('unreachable');
         if (opt.headers.Authorization==='Bearer expired') return new Response('{}',{status:401});
@@ -62,6 +74,10 @@ async function run(body,changes={}){
     assert.equal((await run(list,{headers:{origin}})).status,403);
     assert.equal((await run(list,{cookies:{}})).status,401);
     assert.equal(calls,0);
+    const health=await run(null,{method:'GET',query:{check:'enquiry'}});
+    assert.equal(health.status,200);
+    assert.deepEqual(health.body,{enquiries:'ready'});
+    assert.equal(latestEnquiry,undefined);
     isAdmin=false;
     assert.equal((await run(list)).status,403);
     isAdmin=true;

@@ -1,0 +1,3 @@
+# Only this function uses third-party Vercel OIDC, verified in its handler.
+[functions.enquiry-gateway]
+verify_jwt = false

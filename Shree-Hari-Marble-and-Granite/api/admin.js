@@ -199,9 +199,27 @@ async function checkEnquiryBrowser() {
     } catch { fail(503); }
     if (verdict?.isHuman!==true || verdict.isBot!==false || verdict.bypassed===true) fail(403);
 }
+// Only a short-lived Vercel production identity can call this project's
+// enquiry gateway. Supabase administrator keys stay inside Supabase.
+const gatewayPath='/functions/v1/enquiry-gateway';
+async function enquiryGateway(payload) {
+    const {getVercelOidcToken}=require('@vercel/oidc');
+    const identity=await getVercelOidcToken({
+        audience:BASE+gatewayPath,signal:AbortSignal.timeout(5000)
+    });
+    if (!identity) fail(502);
+    const result=await upstream(gatewayPath,identity,'POST',payload);
+    if (result?.ok!==true) fail(502);
+}
 async function handle(req,res) {
     if (req.method==='GET') {
         if (req.headers.origin && req.headers.origin!==ORIGIN) fail(403);
+        if (req.query?.check==='enquiry') {
+            // Readiness only: verify the production connection without a customer record.
+            await enquiryGateway({operation:'check'});
+            res.setHeader('Cache-Control','public, max-age=0, s-maxage=120');
+            return {enquiries:'ready'};
+        }
         const data=await catalogue();
         res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
         return data;
