@@ -29,10 +29,13 @@ export async function handler(req: Request): Promise<Response> {
     try {
         const body = await req.json();
         const probe = body?.operation==="check";
-        if (!probe && body?.operation!=="submit") return result(400);
+        const limit = body?.operation==="budget";
+        if (!probe && !limit && body?.operation!=="submit") return result(400);
+        if (limit && (typeof body.bucket!=="string" || !/^[a-f0-9]{64}$/.test(body.bucket) ||
+                ![3,4,8,10,12].includes(body.maximum))) return result(400);
         const entry=body.entry;
         const fields=["customer_name","phone","material","quantity","length_ft","width_ft","area_sqft","notes"];
-        if (!probe && (!entry || typeof entry!=="object" || Array.isArray(entry) ||
+        if (!probe && !limit && (!entry || typeof entry!=="object" || Array.isArray(entry) ||
             Object.keys(entry).some(key=>!fields.includes(key)) ||
             !["customer_name","phone","material","notes"].every(k=>typeof entry[k]==="string") ||
             !entry.customer_name.trim() || !entry.material.trim() ||
@@ -43,6 +46,16 @@ export async function handler(req: Request): Promise<Response> {
         if (!key || Deno.env.get("SUPABASE_URL")?.replace(/\/$/,"")!==base) return result(503);
         const headers: Record<string,string> = {apikey:key,"Content-Type":"application/json","Prefer":"return=minimal"};
         if (!key.startsWith("sb_secret_")) headers.Authorization="Bearer "+key;
+        if (limit) {
+            const response=await fetch(base+"/rest/v1/rpc/consume_request_budget",{
+                method:"POST",headers:{...headers,Prefer:"return=representation"},
+                redirect:"error",signal:AbortSignal.timeout(4000),
+                body:JSON.stringify({bucket_key:body.bucket,window_limit:body.maximum})
+            });
+            if (!response.ok) return result(response.status===429?429:502);
+            const allowed=await response.json();
+            return result(allowed===true?200:allowed===false?429:502);
+        }
         // A readiness check cannot return customer data or make a write.
         const response=await fetch(base+"/rest/v1/customer_enquiries"+(probe?"?select=id&limit=0":""), {
             method:probe?"HEAD":"POST", headers, redirect:"error", signal:AbortSignal.timeout(7000),

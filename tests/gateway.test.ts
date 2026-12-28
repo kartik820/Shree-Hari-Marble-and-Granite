@@ -30,6 +30,10 @@ Deno.test("production-only enquiry gateway", async ()=>{
                 assert.equal(init.body,undefined);return new Response(null,{status:200});
             }
             assert.equal(init.method,"POST");
+            if(url===base+"/rest/v1/rpc/consume_request_budget"){
+                assert.deepEqual(JSON.parse(String(init.body)),{bucket_key:"b".repeat(64),window_limit:3});
+                return Response.json(status!==429);
+            }
             assert.equal(url,base+"/rest/v1/customer_enquiries");
             assert.deepEqual(JSON.parse(String(init.body)),entry);
             return new Response(null,{status});
@@ -48,6 +52,12 @@ Deno.test("production-only enquiry gateway", async ()=>{
         assert.equal((await run(jwt,{operation:"submit",entry})).status,200);
         status=429;
         assert.equal((await run(jwt,{operation:"submit",entry})).status,429);
-        assert.equal(calls,3);
+        const budget={operation:"budget",bucket:"b".repeat(64),maximum:3};
+        assert.equal((await run(jwt,budget)).status,429);
+        status=200;
+        assert.equal((await run(jwt,budget)).status,200);
+        assert.equal((await run(jwt,{...budget,maximum:1000})).status,400);
+        assert.equal((await run(jwt,{...budget,bucket:"not-a-digest"})).status,400);
+        assert.equal(calls,5);
     }finally{globalThis.fetch=original;Deno.env.get=oldGet}
 });

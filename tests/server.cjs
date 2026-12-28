@@ -23,7 +23,7 @@ const origin='https://shreeharimarbleandgranite.vercel.app';
 const makeToken=(aal='aal1',method='password')=>'test.'+Buffer.from(JSON.stringify({aal,amr:[{method,timestamp:Date.now()/1000}]})).toString('base64url')+'.test';
 const token=makeToken();
 let isAdmin=true,factors=[],calls=0, logoutMode='ok',refreshes=0;
-let latestEnquiry, latestSearch;
+let latestEnquiry, latestSearch, refuseBudget=false, authCalls=0;
 const logs=[];
 const originalLog=console.info;
 console.info=line=>logs.push(line);
@@ -35,7 +35,13 @@ global.fetch=async (url,opt)=>{
     if(url===gateway){
         assert.equal(opt.headers.Authorization,'Bearer mock-service');
         const payload=JSON.parse(opt.body);
-        assert.deepEqual(payload,{operation:'check'});
+        assert.equal(opt.method,'POST');
+        if(payload.operation==='submit')latestEnquiry=payload.entry;
+        else if(payload.operation==='budget'){
+            assert.deepEqual(Object.keys(payload).sort(),['bucket','maximum','operation']);
+            assert.match(payload.bucket,/^[a-f0-9]{64}$/);
+            if(refuseBudget)return new Response('{}',{status:429});
+        }else assert.deepEqual(payload,{operation:'check'});
         return json({ok:true});
     }
     if(url.includes('/logout?')) {
@@ -44,15 +50,14 @@ global.fetch=async (url,opt)=>{
         return new Response(null,{status:204});
     }
     if(url.includes('grant_type=refresh_token')) refreshes++;
-    if(url.includes('/token?'))return json({access_token:token,refresh_token:'mock-refresh'});
+    if(url.includes('/token?')){authCalls++;return json({access_token:token,refresh_token:'mock-refresh'})}
     if(url.endsWith('/user'))return json({id,factors});
     if(url.endsWith('/challenge'))return json({id});
     if(url.endsWith('/verify'))return json({access_token:makeToken('aal2'),refresh_token:'mock-refresh'});
     if(url.includes('/admin_users?'))return json(isAdmin?[{user_id:id}]:[]);
     if(url.includes('/storage/')){assert.equal((await sharp(opt.body).metadata()).format,'webp');return json({})}
     if(url.endsWith('/rest/v1/customer_enquiries')&&opt.method==='POST'){
-        latestEnquiry=JSON.parse(opt.body);
-        return new Response(null,{status:201});
+        throw new Error('public direct inserts are prohibited');
     }
     if(url.endsWith('/rest/v1/rpc/search_customer_enquiries')){
         assert.equal(opt.method,'POST');
@@ -81,6 +86,11 @@ async function run(body,changes={}){
     isAdmin=false;
     assert.equal((await run(list)).status,403);
     isAdmin=true;
+    refuseBudget=true;
+    assert.equal((await run({action:'login',email:'blocked@example.org',password:'mock'})).status,429);
+    assert.equal(authCalls,0);
+    refuseBudget=false;
+    console.log('PASS shared account budget stops authentication before a login attempt');
     const login=await run({action:'login',email:'test@example.org',password:'example',remember:true});
     assert.equal(login.status,200);
     assert(!JSON.stringify(login.body).includes(token));

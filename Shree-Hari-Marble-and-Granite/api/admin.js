@@ -208,8 +208,21 @@ async function enquiryGateway(payload) {
         audience:BASE+gatewayPath,signal:AbortSignal.timeout(5000)
     });
     if (!identity) fail(502);
-    const result=await upstream(gatewayPath,identity,'POST',payload);
-    if (result?.ok!==true) fail(502);
+    try {
+        const result=await upstream(gatewayPath,identity,'POST',payload);
+        if (result?.ok!==true) fail(502);
+    } catch (err) {
+        // A service identity failure is not a bad customer password or session.
+        if (err.status===429 || (err.status===400 && payload.operation==='submit')) throw err;
+        fail(502);
+    }
+}
+// Keep the per-instance check as a fast first filter. The database update
+// serializes attempts for the same account across regions and cold starts.
+async function accountBudget(scope,identifier,maximum) {
+    const bucket=digest(scope+':'+identifier);
+    limit(bucket,maximum);
+    await enquiryGateway({operation:'budget',bucket,maximum});
 }
 async function handle(req,res) {
     if (req.method==='GET') {
@@ -237,7 +250,7 @@ async function handle(req,res) {
         limit('enquiry:'+ip,5);
         const entry=enquiryRecord(b);
         await checkEnquiryBrowser();
-        await upstream('/rest/v1/customer_enquiries',null,'POST',entry,{Prefer:'return=minimal'});
+        await enquiryGateway({operation:'submit',entry});
         return {received:true};
     }
     if (authActions.has(action)) limit('auth:'+ip,30);
@@ -252,7 +265,7 @@ async function handle(req,res) {
         limit(action+ip,action==='recover'?3:10);
         const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
         if (!email || email.length>254 || !/^[^@\s]+@[^@\s]+$/.test(email)) fail(400);
-        limit('account:'+action+':'+digest(email),action==='recover'?3:10);
+        await accountBudget(action,email,action==='recover'?3:10);
         if (action==='recover') {
             try { await auth('recover?redirect_to='+encodeURIComponent(ORIGIN+'/admin.html'),{email}); }
             catch (err) { if (![400,422].includes(err.status)) throw err; }
@@ -292,7 +305,7 @@ async function handle(req,res) {
     // Read assurance only after Supabase has authenticated this exact access token.
     const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString());
     if (action==='mfa') {
-        limit('mfa'+user.id,8);
+        await accountBudget('mfa',user.id,8);
         if (typeof code!=='string'||!/^\d{6}$/.test(code)) fail(400);
         const factor=factors.length ? factors.find(f=>f.factor_type==='totp') :
             user.factors?.find(f=>f.id===b.factor && f.factor_type==='totp');
@@ -312,7 +325,7 @@ async function handle(req,res) {
     if (['status','login','otp','mfa'].includes(action)) return {signedIn:true,mfa:action==='mfa'||!!factors.length};
     if (action==='enroll') {
         if (factors.length || !claims.amr?.some(m=>m.method==='password' && Date.now()/1000-m.timestamp<600)) fail(403);
-        limit('enroll'+user.id,4);
+        await accountBudget('enroll',user.id,4);
         const data=await auth('factors',{factor_type:'totp',friendly_name:'Shree Hari '+randomUUID().slice(0,8),issuer:'Shree Hari'},token);
         return {factor:data.id,secret:data.totp.secret};
     }
@@ -346,7 +359,7 @@ async function handle(req,res) {
     if (!tables.includes(table)) fail(400);
     if (action==='upload') {
         limit('upload:'+ip,20);
-        limit('image'+user.id,12);
+        await accountBudget('image',user.id,12);
         return upload(token,table,req.body);
     }
     const base='/rest/v1/'+table;
