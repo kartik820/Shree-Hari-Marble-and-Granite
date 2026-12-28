@@ -54,7 +54,17 @@ async function writeIcons() {
             .png().toFile(path.join('dist', 'favicon-' + size + '.png'));
     }
 }
-writeIcons().catch(error => {
-    console.error('Favicon build failed:', error.message);
+async function writeOptimizedImages() {
+    // Retain the original PNG URLs for social previews and structured data.
+    // Only the storefront requests these visually equivalent WebP variants.
+    for (const width of [640, 1200, 1672]) {
+        await sharp('images/hero-showroom.png').resize({width, withoutEnlargement:true})
+            .webp({quality:80, effort:6}).toFile(path.join('dist','images',`hero-${width}.webp`));
+    }
+    await sharp('images/logo.png').resize({width:192, withoutEnlargement:true})
+        .webp({quality:90, effort:6}).toFile(path.join('dist','images','logo-display.webp'));
+}
+Promise.all([writeIcons(), writeOptimizedImages()]).catch(error => {
+    console.error('Image build failed:', error.message);
     process.exitCode = 1;
 });

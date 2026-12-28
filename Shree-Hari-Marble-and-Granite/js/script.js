@@ -305,6 +305,7 @@ function imageHTML(storagePath, fallbackPath, altText, className) {
                 src="${escapeHTML(imageURL)}"
                 data-fallback="${escapeHTML(fallbackPath || "")}"
                 alt="${escapeHTML(altText)}"
+                width="1200" height="900"
                 loading="lazy"
                 decoding="async">
         </div>
@@ -816,10 +817,14 @@ mapBox.ontoggle=()=>{
 const hero=document.querySelector(".hero-background img");
 let slide=0;
 function showSlide() {
-    const slides=[{src:"images/hero-showroom.png",title:getText("display")}];
+    const slides=[{src:"images/hero-1200.webp",srcset:"images/hero-640.webp 640w, images/hero-1200.webp 1200w, images/hero-1672.webp 1672w",title:getText("display")}];
     productsGrid.querySelectorAll(".product-summary img").forEach(img=>slides.push({src:img.src,title:img.alt}));
     slide=(slide+slides.length)%slides.length;
-    hero.src=slides[slide].src;
+    // Keep the responsive source list only for the original showroom photo.
+    // The catalogue slide must use its actual image (including uploaded photos).
+    const current=slides[slide];
+    if ((hero.srcset || "") !== (current.srcset || "")) hero.srcset=current.srcset || "";
+    if (hero.getAttribute?.("src") !== current.src) hero.src=current.src;
     hero.alt=slides[slide].title;
     byId("slideLabel").textContent=hero.alt+" · "+(slide+1)+" / "+slides.length;
     byId("slides").hidden=slides.length<2;

@@ -13,7 +13,7 @@
     --cream: #f2eee5;
     --white: #fff;
     --text: #292821;
-    --muted: #716e64;
+    --muted: #59564d;
     --border: #e5dfd2;
     --shadow: 0 10px 30px rgba(0,0,0,.07);
     --shadow-hover: 0 16px 38px rgba(0,0,0,.12);
@@ -275,7 +275,7 @@ section { position: relative; }
 .view-details, .view-varieties {
     display: inline-block;
     margin-top: 12px;
-    color: #947039;
+    color: #76511b;
     font-size: 11px;
     font-weight: 700;
 }
@@ -342,7 +342,7 @@ section { position: relative; }
     overflow-wrap: anywhere;
 }
 .variety-info .view-details, .variety-info span {
-    color: #947039;
+    color: #76511b;
     font-size: 10px;
     font-weight: 600;
 }
@@ -366,7 +366,7 @@ section { position: relative; }
 .spec-list li strong { color: var(--text); }
 .spec-list li span { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 .spec-note, .coming-details p { margin: 0 0 12px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.text-link { display: inline-block; color: #947039; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--gold); padding-bottom: 2px; }
+.text-link { display: inline-block; color: #76511b; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--gold); padding-bottom: 2px; }
 .text-link:hover { color: var(--black); }
 
 /* About */
@@ -468,7 +468,7 @@ section { position: relative; }
     overflow-wrap: anywhere;
 }
 .contact-card strong { color: var(--text); font-size: 13px; }
-.contact-card a { color: #947039; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.contact-card a { color: #76511b; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .contact-card a:hover { color: var(--black); }
 .factory-visit {
     display: flex;
@@ -694,6 +694,14 @@ body:has(dialog[open]){overflow:hidden}
     .hero-copy h1{font-size:35px}
     .hero-buttons .btn{padding:11px 14px}
     .bar button{padding:8px}
+}
+/* Preserve gold on dark surfaces, deepen gold text on light ones. */
+.about-section .eyebrow,.factory-visit .eyebrow {color:#76511b}
+@media(max-width:700px){
+    .main-nav a,.header-actions .btn,.lang-btn{min-height:44px}
+    .main-nav a{font-size:13px}
+    .contact-card p,.contact-card a,.facility-card p,.footer-links a{font-size:14px}
+    .spec-list li,.text-link{font-size:14px}
 }
 @media print{
     @page{margin:14mm}
