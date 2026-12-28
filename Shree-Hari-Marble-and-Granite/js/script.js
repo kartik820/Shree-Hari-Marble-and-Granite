@@ -667,6 +667,10 @@ window.addEventListener("load", updateActiveNavigation);
 
 // Display strings shared by catalogue tools and static sections.
 const labels = {
+    filters:["Advanced filters","વિગતવાર ફિલ્ટર"], all:["All","બધા"], clearFilters:["Clear filters","ફિલ્ટર સાફ કરો"],
+    compare:["Compare products","પ્રોડક્ટની સરખામણી"], compareAdd:["Compare","સરખાવો"], compareRemove:["Selected","પસંદ કરેલ"], clearSelection:["Clear selection","પસંદગી સાફ કરો"], compareLimit:["Select up to 3 products.","વધુમાં વધુ 3 પ્રોડક્ટ પસંદ કરો."], compareSelected:["selected","પસંદ કરેલ"],
+    directEnquiry:["Send enquiry to factory instead","ફેક્ટરીને સીધી પૂછપરછ મોકલો"], customerName:["Your name","તમારું નામ"], phoneNumber:["Phone number","મોબાઇલ નંબર"], notesLabel:["Notes (optional)","નોંધ (વૈકલ્પિક)"], enquiryPrivacy:["Your contact details will be sent to the factory for this enquiry. No payment or order is taken.","આ પૂછપરછ માટે તમારી સંપર્ક માહિતી ફેક્ટરીને મોકલાશે. અહીં ઓર્ડર કે પેમેન્ટ લેવાતું નથી."], privacyPolicy:["Privacy notice","ગોપનીયતા"], sendEnquiry:["Send enquiry","પૂછપરછ મોકલો"], enquirySent:["Enquiry received. The factory can contact you.","પૂછપરછ મળી ગઈ. ફેક્ટરી તમારો સંપર્ક કરી શકે છે."], enquiryError:["Could not send. Check your phone and try later, or use WhatsApp.","મોકલી શક્યા નહીં. નંબર તપાસો અને પછી પ્રયાસ કરો અથવા WhatsApp વાપરો."],
+
     guideLabel:["Buying stone in Botad","બોટાદમાં પથ્થર ખરીદતાં પહેલાં"],
     guideMarble:["Marble for floors","ફ્લોર માટે માર્બલ"],
     guideGranite:["Granite for kitchens","રસોડા માટે ગ્રેનાઇટ"],
@@ -707,10 +711,28 @@ const spec = value => currentLanguage === "gu" ? specTerms.get(value) || value :
 const byId = id => document.getElementById(id);
 const field = byId("findStone"), choice = byId("item");
 const displayName = row => translatedValue(row.name_en,row.name_gu);
+const selectedCompare=new Set();
+const cardKey=row=> dynamicVarieties.includes(row)||row.category_id ? "v-"+row.id : "p-"+(row.slug||row.id);
+const rowFor=key=>[...dynamicCategories,...dynamicVarieties].find(r=>cardKey(r)===key);
+const morePhotos=row=>Array.isArray(row?.additional_images)?row.additional_images.map(getStorageImageURL).filter(Boolean):[];
+const filterSpec=[["filterColour","colour"],["filterSize","size"],["filterThickness","thickness"],["filterFinish","finish"]];
+function populateFilters(rows){
+    const fill=(id,items)=>{const e=byId(id),old=e.value;e.replaceChildren();e.add(new Option(getText("all"),""));items.forEach(([v,t])=>e.add(new Option(t,v)));if([...e.options].some(o=>o.value===old))e.value=old;};
+    fill("filterCategory",rows.map(r=>[String(r.id),displayName(r)]));
+    filterSpec.forEach(([id,key])=>fill(id,[...new Set(dynamicVarieties.map(v=>v[key]).filter(Boolean))].sort().map(v=>[v,spec(v)])));
+    byId("advancedFilters").hidden=!rows.length;
+}
+function syncCompare(){
+    for(const key of selectedCompare)if(!rowFor(key))selectedCompare.delete(key);
+    byId("compareBar").hidden=!selectedCompare.size;
+    byId("compareCount").textContent=selectedCompare.size+" / 3 "+getText("compareSelected");
+    byId("compareOpen").disabled=selectedCompare.size<2;
+    productsGrid.querySelectorAll('[data-action="compare"]').forEach(b=>{const on=selectedCompare.has(b.closest("details").id);b.textContent=getText(on?"compareRemove":"compareAdd");b.setAttribute("aria-pressed",String(on));});
+}
 function actions(row) {
-    const hasPhoto = row.image_path || row.image || Object.prototype.hasOwnProperty.call(varietyImageFallbacks,normalizeKey(row.name_en));
+    const hasPhoto = row.image_path || morePhotos(row).length || row.image || Object.prototype.hasOwnProperty.call(varietyImageFallbacks,normalizeKey(row.name_en));
     return '<div class="actions">' + (hasPhoto ? '<button data-action="photo">'+getText("enlarge")+'</button>' : "") +
-        '<button data-action="share">'+getText("share")+'</button><button data-action="quote">'+getText("quote")+'</button></div>';
+        '<button data-action="share">'+getText("share")+'</button><button data-action="quote">'+getText("quote")+'</button><button data-action="compare" aria-pressed="false">'+getText("compareAdd")+'</button></div>';
 }
 function populateTools(rows) {
     const old = choice.value;
@@ -723,31 +745,57 @@ function populateTools(rows) {
     });
     if ([...choice.options].some(o=>o.value===old)) choice.value=old;
     byId("tools").hidden=!rows.length;
+    populateFilters(rows);syncCompare();
 }
 function filterCards() {
-    const term=normalizeKey(field.value);
+    const term=normalizeKey(field.value),cat=byId("filterCategory").value;
+    const specs=filterSpec.map(([id,key])=>[key,byId(id).value]).filter(([,v])=>v);
     let hits=0;
+    const match=(row,parent)=>specs.every(([k,v])=>row[k]===v)&&(!term||[row.name_en,row.name_gu,parent.name_en,parent.name_gu,row.colour,spec(row.colour),row.finish,spec(row.finish),row.size,spec(row.size),row.thickness,spec(row.thickness)].some(v=>v&&normalizeKey(v).includes(term)));
     [...productsGrid.children].forEach((card,i)=>{
-        const row=dynamicCategories[i];
-        const records=[row,...dynamicVarieties.filter(v=>v.category_id===row.id)];
-        card.hidden=!records.some(r=>[r.name_en,r.name_gu,r.colour,spec(r.colour),r.finish,spec(r.finish)].some(v=>v && normalizeKey(v).includes(term)));
-        if(!card.hidden) hits++;
+        const row=dynamicCategories[i];if(!row)return;
+        const varieties=dynamicVarieties.filter(v=>String(v.category_id)===String(row.id));
+        const matches=varieties.filter(v=>match(v,row));
+        card.hidden=!!(cat&&String(row.id)!==cat)||!(matches.length||(!specs.length&&match(row,row)));
+        if(!card.hidden)hits++;
+        card.querySelectorAll(".variety-card").forEach(v=>v.hidden=(specs.length||term)?!matches.some(row=>cardKey(row)===v.id):false);
+        if(!card.hidden&&specs.length)card.open=true;
     });
     byId("results").textContent=!dynamicCategories.length?getText("noProducts"):hits?"":getText("none");
 }
 field.addEventListener("input",filterCards);
+["filterCategory",...filterSpec.map(([id])=>id)].forEach(id=>byId(id).addEventListener("change",filterCards));
+function resetFilters(){field.value="";["filterCategory",...filterSpec.map(([id])=>id)].forEach(id=>byId(id).value="");filterCards();}
+byId("resetFilters").onclick=resetFilters;
+byId("compareClear").onclick=()=>{selectedCompare.clear();syncCompare();};
+byId("compareOpen").onclick=()=>{
+    const rows=[...selectedCompare].map(rowFor).filter(Boolean);
+    if(rows.length<2)return;
+    const table=byId("comparisonTable");
+    table.innerHTML='<thead><tr><th scope="col">'+escapeHTML(getText("material"))+'</th>'+rows.map(r=>'<th scope="col">'+escapeHTML(displayName(r))+'</th>').join("")+'</tr></thead><tbody>'+filterSpec.map(([,k])=>'<tr><th scope="row">'+escapeHTML(getText(k))+'</th>'+rows.map(r=>'<td>'+escapeHTML(spec(r[k])||"—")+'</td>').join("")+'</tr>').join("")+'</tbody>';
+    byId("compareDialog").showModal();
+};
 function revealLink() {
     if (!catalogueLoaded || !/^#(p|v)-/.test(location.hash)) return;
     let node;
     try { node=byId(decodeURIComponent(location.hash.slice(1))); } catch { return; }
     if (!node || !productsGrid.contains(node)) return;
-    field.value="";filterCards();
+    resetFilters();
     node.closest(".product-card").open=true;
     node.open=true;
     node.scrollIntoView({block:"center"});
 }
 window.addEventListener("hashchange",revealLink);
 const large=byId("largePhoto");
+let photoList=[],photoIndex=0,photoTitle="";
+function displayPhoto(){
+    const src=photoList[photoIndex];if(!src)return;
+    large.classList.remove("magnified");byId("zoom").textContent="2×";
+    large.src=src;large.alt=photoTitle;byId("photoName").textContent=photoTitle;
+    byId("photoNav").hidden=photoList.length<2;byId("photoCount").textContent=(photoIndex+1)+" / "+photoList.length;
+}
+byId("photoPrev").onclick=()=>{photoIndex=(photoIndex+photoList.length-1)%photoList.length;displayPhoto()};
+byId("photoNext").onclick=()=>{photoIndex=(photoIndex+1)%photoList.length;displayPhoto()};
 function openQuote(id) {
     if (id) choice.value=id;
     calculate();
@@ -761,15 +809,18 @@ productsGrid.addEventListener("click",async event=>{
     const title=card.querySelector("h3,h5").textContent;
     switch(button.dataset.action) {
         case "quote": openQuote(card.id);break;
+        case "compare": {
+            if(selectedCompare.has(card.id))selectedCompare.delete(card.id);
+            else if(selectedCompare.size<3)selectedCompare.add(card.id);
+            else {byId("compareCount").textContent=getText("compareLimit");break;}
+            syncCompare();break;
+        }
         case "photo": {
             const photo=card.querySelector(":scope > summary img");
-            if(!photo) { button.disabled=true; return; }
-            large.classList.remove("magnified");
-            byId("zoom").textContent="2×";
-            large.src=photo.currentSrc || photo.src;
-            large.alt=byId("photoName").textContent=title;
-            byId("lightbox").showModal();
-            break;
+            photoList=[...new Set([photo?.currentSrc||photo?.src,...morePhotos(rowFor(card.id))].filter(Boolean))];
+            if(!photoList.length)return;
+            photoIndex=0;photoTitle=title;displayPhoto();
+            byId("lightbox").showModal();break;
         }
         case "share": {
             const url=new URL(location.href);
@@ -808,6 +859,19 @@ byId("requestQuote").onsubmit=event=>{
     const lines=[getText("price")+" — "+choice.selectedOptions[0].textContent,getText("qty")+": "+quantity.value];
     if(byId("area").textContent)lines.push(lengthInput.value+" × "+widthInput.value+" "+getText("feet"),byId("area").textContent);
     window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n")),"_blank","noopener,noreferrer");
+};
+byId("directEnquiry").onsubmit=async event=>{
+    event.preventDefault();calculate();
+    if(!event.target.reportValidity()||!byId("requestQuote").reportValidity())return;
+    const selected=choice.selectedOptions[0];if(!selected)return;
+    const button=byId("leadSubmit"),status=byId("leadStatus");button.disabled=true;status.textContent="";
+    const area=lengthInput.valueAsNumber*widthInput.valueAsNumber*quantity.valueAsNumber;
+    const data={action:"enquiry",customer_name:byId("leadName").value.trim(),phone:byId("leadPhone").value.trim(),material:selected.textContent,area_sqft:Number.isFinite(area)&&area>0?Math.round(area*10000)/10000:null,notes:byId("leadNotes").value.trim()};
+    try{
+        const response=await fetch("/api/admin",{method:"POST",credentials:"omit",redirect:"error",headers:{"Content-Type":"application/json","X-SH-Admin":"1"},body:JSON.stringify(data)});
+        const result=await response.json();if(!response.ok||!result.received)throw new Error();
+        event.target.reset();status.textContent=getText("enquirySent");
+    }catch{status.textContent=getText("enquiryError");}finally{button.disabled=false;}
 };
 const mapBox=document.querySelector(".map");
 mapBox.ontoggle=()=>{

@@ -4,9 +4,22 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 const $ = id => document.getElementById(id);
 
+let adminLanguage="en";try{if(localStorage.getItem("shAdminLanguage")==="gu")adminLanguage="gu"}catch{}
+const adminWords={"View website ↗": "વેબસાઇટ જુઓ", "Logout": "લોગઆઉટ", "CATALOGUE ADMIN": "કેટલોગ એડમિન", "Admin login": "એડમિન લૉગિન", "Sign in to manage your products and photos.": "તમારા પ્રોડક્ટ અને ફોટા મેનેજ કરવા લૉગિન કરો.", "Email address": "ઈમેલ સરનામું", "Password": "પાસવર્ડ", "Show": "બતાવો", "Hide": "છુપાવો", "Remember me": "મને યાદ રાખો", "Forgot password?": "પાસવર્ડ ભૂલી ગયા?", "Only use this on a device you trust.": "માત્ર વિશ્વસનીય ડિવાઇસ પર આ વિકલ્પ વાપરો.", "Reset code · ઈમેલમાં આવેલો કોડ": "રીસેટ કોડ · ઈમેલમાં આવેલો કોડ", "Sign in": "લૉગિન કરો", "Enter a code I already have": "મારી પાસે કોડ છે", "Request a new code": "નવો કોડ મેળવો", "Authenticator code": "ઓથેન્ટિકેટર કોડ", "Verify and continue": "ચકાસો અને આગળ વધો", "New password": "નવો પાસવર્ડ", "Confirm new password": "નવો પાસવર્ડ ફરી લખો", "Update password": "પાસવર્ડ બદલો", "← Back to sign in": "← લૉગિન પર પાછા જાઓ", "Connecting…": "જોડાઈ રહ્યું છે…", "Enable JavaScript to sign in.": "લૉગિન કરવા JavaScript ચાલુ કરો.", "Two-step verification": "બે-પગલાની ચકાસણી", "Set up authenticator": "ઓથેન્ટિકેટર સેટ કરો", "In your authenticator app, add a time-based key for Shree Hari. Keep the key private. You will need the app to sign in and reset your password.": "ઓથેન્ટિકેટર એપમાં શ્રી હરિ માટે સમય આધારિત કી ઉમેરો. કી ખાનગી રાખો. લૉગિન અને પાસવર્ડ રીસેટ માટે એપની જરૂર પડશે.", "Enter the app’s six-digit code": "એપનો છ અંકનો કોડ લખો", "Enable two-step verification": "બે-પગલાની ચકાસણી ચાલુ કરો", "Cancel": "રદ કરો", "Dashboard": "ડેશબોર્ડ", "Manage your public product catalogue.": "તમારો જાહેર પ્રોડક્ટ કેટલોગ મેનેજ કરો.", "Authorized Admin": "અધિકૃત એડમિન", "Customer Enquiries": "ગ્રાહકોની પૂછપરછ", "Private enquiries from the website. Latest 200 enquiries.": "વેબસાઇટ પરથી આવેલી ખાનગી પૂછપરછ. છેલ્લી 200 પૂછપરછ.", "Load enquiries": "પૂછપરછ લોડ કરો", "Create quotation": "ભાવપત્રક બનાવો", "Professional quotation": "પ્રોફેશનલ ભાવપત્રક", "Enter confirmed prices. This is an estimate, not a tax invoice.": "ખાતરી કરેલા ભાવ લખો. આ અંદાજ છે, ટેક્સ ઇન્વૉઇસ નથી.", "Customer name": "ગ્રાહકનું નામ", "Phone number": "મોબાઇલ નંબર", "Material": "મટિરિયલ", "Quantity / square feet": "જથ્થો / ચો. ફૂટ", "Rate per unit (INR)": "એકમ દીઠ ભાવ (₹)", "Notes / terms (optional)": "નોંધ / શરતો (વૈકલ્પિક)", "Print / Save PDF": "પ્રિન્ટ / PDF સાચવો", "Close": "બંધ કરો", "Product Categories": "પ્રોડક્ટ કેટેગરી", "Category Name (English)": "કેટેગરી નામ (અંગ્રેજી)", "Category Name (Gujarati)": "કેટેગરી નામ (ગુજરાતી)", "Description (English)": "વર્ણન (અંગ્રેજી)", "Description (Gujarati)": "વર્ણન (ગુજરાતી)", "Category Photo · JPG, PNG, WebP or AVIF up to 5 MB": "કેટેગરી ફોટો · JPG, PNG, WebP અથવા AVIF 5 MB સુધી", "Additional photos (up to 4)": "વધારાના ફોટા (4 સુધી)", "Replace or remove existing additional photos": "જૂના વધારાના ફોટા બદલો અથવા કાઢો", "Save Category": "કેટેગરી સાચવો", "Clear": "સાફ કરો", "Existing Categories": "હાલની કેટેગરી", "Product Varieties": "પ્રોડક્ટ વેરાયટી", "Select Category": "કેટેગરી પસંદ કરો", "Variety Name (English)": "વેરાયટી નામ (અંગ્રેજી)", "Variety Name (Gujarati)": "વેરાયટી નામ (ગુજરાતી)", "Colour": "રંગ", "Size": "માપ", "Thickness": "જાડાઈ", "Finish": "ફિનિશ", "Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB": "વેરાયટી ફોટો · JPG, PNG, WebP અથવા AVIF 5 MB સુધી", "Save Variety": "વેરાયટી સાચવો", "Existing Varieties": "હાલની વેરાયટી", "Edit": "સુધારો", "Delete": "કાઢો", "Additional photos saved": "સાચવેલા વધારાના ફોટા", "Estimated total": "અંદાજિત કુલ", "Quotation": "ભાવપત્રક", "Status": "સ્થિતિ", "new": "નવી", "contacted": "સંપર્ક થયો", "closed": "પૂર્ણ", "Enquiries loaded": "પૂછપરછ લોડ થઈ", "No enquiries yet.": "હજુ કોઈ પૂછપરછ નથી.", "Could not load enquiries.": "પૂછપરછ લોડ થઈ શકી નથી.", "Permanently delete this enquiry?": "આ પૂછપરછ કાયમી કાઢી નાખવી છે?", "This is an estimate, not a tax invoice. Confirm availability and final terms with the factory.": "આ અંદાજ છે, ટેક્સ ઇન્વૉઇસ નથી. ઉપલબ્ધતા અને અંતિમ શરતોની ફેક્ટરી સાથે ખાતરી કરો.", "Category saved successfully.": "કેટેગરી સફળતાપૂર્વક સાચવાઈ.", "Variety saved successfully.": "વેરાયટી સફળતાપૂર્વક સાચવાઈ.", "Choose a valid, single-frame photo under 32 megapixels.": "32 મેગાપિક્સેલથી ઓછો માન્ય ફોટો પસંદ કરો.", "Too many edits. Wait a minute and try again.": "ઘણા ફેરફારો થયા. એક મિનિટ પછી પ્રયાસ કરો.", "This item already exists.": "આ આઇટમ પહેલેથી છે.", "Could not save this change. Check your connection and admin access.": "ફેરફાર સાચવી શક્યા નહીં. કનેક્શન અને એડમિન ઍક્સેસ તપાસો.", "Enter an English name.": "અંગ્રેજીમાં નામ લખો.", "Choose a JPG, PNG, WebP or AVIF image up to 5 MB.": "5 MB સુધી JPG, PNG, WebP અથવા AVIF ફોટો પસંદ કરો.", "Resize this photo before uploading.": "અપલોડ પહેલાં ફોટાનું માપ ઘટાડો.", "Choose at most four additional photos; remove existing photos first if needed.": "વધુમાં વધુ ચાર વધારાના ફોટા પસંદ કરો. જરૂર પડે તો જૂના ફોટા દૂર કરો.", "Enter an English name using letters or numbers.": "અંગ્રેજી અક્ષરો અથવા આંકડામાં નામ લખો.", "This category already exists. Please use a different name.": "આ કેટેગરી પહેલેથી છે. બીજું નામ વાપરો.", "Delete this category and all its varieties?": "કેટેગરી અને તેની બધી વેરાયટી કાઢવી છે?", "Delete this variety?": "આ વેરાયટી કાઢવી છે?", "Enter your admin email to receive a one-time code.": "એક વખતનો કોડ મેળવવા એડમિન ઈમેલ લખો.", "Enter reset code": "રીસેટ કોડ લખો", "Use your admin email and the code from the newest message. Never share the code.": "એડમિન ઈમેલ અને નવા મેસેજનો કોડ વાપરો. કોડ શેર કરશો નહીં.", "Enter the six-digit code from your authenticator app.": "ઓથેન્ટિકેટર એપનો છ અંકનો કોડ લખો.", "Choose a new password": "નવો પાસવર્ડ પસંદ કરો", "Use at least 12 characters. Choose a password you do not use anywhere else.": "ઓછામાં ઓછા 12 અક્ષરનો બીજે ન વાપરેલો પાસવર્ડ પસંદ કરો.", "Send reset code": "રીસેટ કોડ મોકલો", "Verify code": "કોડ ચકાસો", "Authenticator enabled.": "ઓથેન્ટિકેટર ચાલુ છે.", "Add a second sign-in step. Set it up within 10 minutes of a fresh password sign-in.": "બીજા લૉગિન પગલાને ચાલુ કરો. નવા પાસવર્ડ લૉગિન પછી 10 મિનિટમાં સેટ કરો.", "Sign out and sign in again with your password to start setup.": "સેટઅપ માટે લૉગઆઉટ કરીને પાસવર્ડથી ફરી લૉગિન કરો.", "Could not verify. Check the current app code and try again.": "કોડ ચકાસી શક્યા નહીં. એપનો હાલનો કોડ તપાસો.", "Cookies cleared on this device. Server sign-out could not be confirmed. Close all admin tabs and contact the owner if needed.": "આ ડિવાઇસની cookies સાફ થઈ. સર્વર લૉગઆઉટની ખાતરી નથી. એડમિન ટૅબ બંધ કરો.", "Sign-out failed. Check your connection and try again.": "લૉગઆઉટ થયું નહીં. કનેક્શન તપાસીને ફરી પ્રયાસ કરો.", "Too many attempts. Wait before trying again.": "ઘણા પ્રયાસો થયા. થોડો સમય રાહ જુઓ.", "Service unavailable. Try again shortly.": "સેવા ઉપલબ્ધ નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.", "Requesting a code…": "કોડ મંગાવી રહ્યા છીએ…", "Check your inbox and spam folder for the latest reset code.": "નવા કોડ માટે ઇનબોક્સ અને સ્પામ તપાસો.", "Verifying code…": "કોડ ચકાસી રહ્યા છીએ…", "Checking access…": "ઍક્સેસ ચકાસી રહ્યા છીએ…", "Check your email, password and admin access.": "ઈમેલ, પાસવર્ડ અને એડમિન ઍક્સેસ તપાસો.", "Unable to request a code. Try again later.": "કોડ મંગાવી શક્યા નહીં. પછી પ્રયાસ કરો.", "Check your email and the newest code.": "ઈમેલ અને સૌથી નવો કોડ તપાસો.", "Check your authenticator code or sign in again.": "ઓથેન્ટિકેટર કોડ તપાસો અથવા ફરી લૉગિન કરો.", "Enter matching passwords of at least 12 characters and at most 72 bytes.": "સરખા પાસવર્ડ લખો: ઓછામાં ઓછા 12 અક્ષર અને મહત્તમ 72 બાઇટ.", "Password updated. Sign in with your new password.": "પાસવર્ડ બદલાઈ ગયો. નવા પાસવર્ડથી લૉગિન કરો.", "Password updated. Other sessions might still be active.": "પાસવર્ડ બદલાઈ ગયો. અન્ય સેશન ચાલુ હોઈ શકે છે.", "Choose another password or request a fresh code.": "બીજો પાસવર્ડ પસંદ કરો અથવા નવો કોડ મંગાવો.", "Request a new email code to reset your password.": "પાસવર્ડ રીસેટ કરવા નવો ઈમેલ કોડ મંગાવો.", "Could not restore your session. Please sign in.": "સેશન ફરી શરૂ કરી શક્યા નહીં. લૉગિન કરો."};
+const englishWords=Object.fromEntries(Object.entries(adminWords).map(([en,gu])=>[gu,en]));
+function tr(value){return adminLanguage==="gu"?(adminWords[value]||value):(englishWords[value]||value)}
+function applyAdminLanguage(){
+    if(document.documentElement)document.documentElement.lang=adminLanguage;
+    document.querySelectorAll("[data-admin-text]").forEach(e=>e.textContent=tr(e.dataset.adminText));
+    ["authTitle","authHint","submitLogin","loginMessage","securityStatus","categoryMessage","varietyMessage","enquiriesMessage"].forEach(id=>{const e=$(id);if(e?.textContent)e.textContent=tr(e.textContent)});
+    document.querySelectorAll("[data-reveal]").forEach(b=>{b.textContent=tr(b.textContent)});
+    document.querySelectorAll(".record-actions button").forEach(b=>{b.textContent=tr(b.textContent)});
+    $("adminLanguage").textContent=adminLanguage==="gu"?"English":"ગુજરાતી";
+}
+$("adminLanguage").onclick=()=>{adminLanguage=adminLanguage==="gu"?"en":"gu";try{localStorage.setItem("shAdminLanguage",adminLanguage)}catch{}applyAdminLanguage();if(enquiryRows.length)renderEnquiries();if($("quotationDialog").open)quoteTotal();};
 function message(id, text, error = false) {
     const el = $(id);
-    el.textContent = text;
+    el.textContent = tr(text);
     el.style.color = error ? "#b42318" : "#28733b";
 }
 
@@ -21,6 +34,7 @@ function escapeHTML(value = "") {
 }
 
 function showLogin() {
+    if (typeof enquiryRows !== "undefined") { enquiryRows=[]; $("enquiriesList").innerHTML=""; if($("quotationDialog").open)$("quotationDialog").close(); $("printQuotation").hidden=true; $("printQuotation").innerHTML=""; }
     loginSection.hidden = false;
     dashboardSection.hidden = true;
     logoutBtn.hidden = true;
@@ -94,6 +108,18 @@ async function uploadImage(file, folder) {
     return (await api("upload",{table:folder},file)).path;
 }
 
+async function extraPhotos(prefix,folder,existing) {
+    const prior=$(prefix+"ClearExtras").checked?[]:(Array.isArray(existing?.additional_images)?existing.additional_images:[]);
+    const files=[...($(prefix+"Extras").files||[])];
+    if(prior.length+files.length>4)throw new FormError("Choose at most four additional photos; remove existing photos first if needed.");
+    const paths=[...prior];
+    for(const file of files)paths.push(await uploadImage(file,folder));
+    return paths;
+}
+function extraCount(prefix,existing){
+    $(prefix+"ExtraCount").textContent=tr("Additional photos saved")+": "+(existing?.additional_images?.length||0);
+    $(prefix+"Extras").value="";$(prefix+"ClearExtras").checked=false;
+}
 async function getImagePath(file, folder, oldPath) {
     return file ? await uploadImage(file, folder) : oldPath || null;
 }
@@ -107,12 +133,12 @@ async function loadCategories() {
     const select = $("varietyCategory");
 
     list.innerHTML = "";
-    select.innerHTML = '<option value="">Select Category</option>';
+    select.innerHTML = '<option value="">'+tr('Select Category')+'</option>';
 
     data.forEach(category => {
         const option = document.createElement("option");
         option.value = category.id;
-        option.textContent = category.name_en;
+        option.textContent = adminLanguage==="gu"?(category.name_gu||category.name_en):category.name_en;
         select.appendChild(option);
 
         const item = document.createElement("div");
@@ -124,8 +150,8 @@ async function loadCategories() {
                 <small>${escapeHTML(category.name_gu || "")}</small>
             </div>
             <div class="record-actions">
-                <button class="edit-btn" data-edit-category="${escapeHTML(category.id)}">Edit</button>
-                <button class="delete-btn" data-delete-category="${escapeHTML(category.id)}">Delete</button>
+                <button class="edit-btn" data-edit-category="${escapeHTML(category.id)}">${tr("Edit")}</button>
+                <button class="delete-btn" data-delete-category="${escapeHTML(category.id)}">${tr("Delete")}</button>
             </div>
         `;
 
@@ -153,8 +179,8 @@ async function loadVarieties() {
                 <small>${escapeHTML(variety.categories?.name_en || "")}</small>
             </div>
             <div class="record-actions">
-                <button class="edit-btn" data-edit-variety="${escapeHTML(variety.id)}">Edit</button>
-                <button class="delete-btn" data-delete-variety="${escapeHTML(variety.id)}">Delete</button>
+                <button class="edit-btn" data-edit-variety="${escapeHTML(variety.id)}">${tr("Edit")}</button>
+                <button class="delete-btn" data-delete-variety="${escapeHTML(variety.id)}">${tr("Delete")}</button>
             </div>
         `;
 
@@ -199,12 +225,13 @@ $("categoryForm").addEventListener("submit", async event => {
             name_gu: $("categoryNameGu").value.trim() || null,
             description_en: $("categoryDescriptionEn").value.trim() || null,
             description_gu: $("categoryDescriptionGu").value.trim() || null,
-            image_path: imagePath
+            image_path: imagePath,
+            additional_images: await extraPhotos("category","categories",existing)
         };
 
         await api(id ? "update" : "insert", {table:"categories",id,record});
         $("categoryForm").reset();
-        $("categoryId").value = "";
+        $("categoryId").value = ""; extraCount("category");
         message("categoryMessage", "Category saved successfully.");
 
         await refreshDashboard();
@@ -216,7 +243,7 @@ $("categoryForm").addEventListener("submit", async event => {
 
 $("resetCategory").addEventListener("click", () => {
     $("categoryForm").reset();
-    $("categoryId").value = "";
+    $("categoryId").value = ""; extraCount("category");
 });
 
 
@@ -246,12 +273,13 @@ $("varietyForm").addEventListener("submit", async event => {
             size: $("varietySize").value.trim() || null,
             thickness: $("varietyThickness").value.trim() || null,
             finish: $("varietyFinish").value.trim() || null,
-            image_path: imagePath
+            image_path: imagePath,
+            additional_images: await extraPhotos("variety","varieties",existing)
         };
 
         await api(id ? "update" : "insert", {table:"varieties",id,record});
         $("varietyForm").reset();
-        $("varietyId").value = "";
+        $("varietyId").value = ""; extraCount("variety");
         message("varietyMessage", "Variety saved successfully.");
 
         await refreshDashboard();
@@ -263,7 +291,7 @@ $("varietyForm").addEventListener("submit", async event => {
 
 $("resetVariety").addEventListener("click", () => {
     $("varietyForm").reset();
-    $("varietyId").value = "";
+    $("varietyId").value = ""; extraCount("variety");
 });
 
 
@@ -284,11 +312,12 @@ document.addEventListener("click", async event => {
             $("categoryDescriptionEn").value = item.description_en || "";
             $("categoryDescriptionGu").value = item.description_gu || "";
 
+            extraCount("category",item);
             $("categoryNameEn").focus();
         }
 
         if (button.dataset.deleteCategory) {
-            if (!confirm("Delete this category and all its varieties?")) return;
+            if (!confirm(tr("Delete this category and all its varieties?"))) return;
 
             await api("delete",{table:"categories",id:button.dataset.deleteCategory});
             await refreshDashboard();
@@ -310,18 +339,19 @@ document.addEventListener("click", async event => {
             $("varietyThickness").value = item.thickness || "";
             $("varietyFinish").value = item.finish || "";
 
+            extraCount("variety",item);
             $("varietyNameEn").focus();
         }
 
         if (button.dataset.deleteVariety) {
-            if (!confirm("Delete this variety?")) return;
+            if (!confirm(tr("Delete this variety?"))) return;
 
             await api("delete",{table:"varieties",id:button.dataset.deleteVariety});
             await refreshDashboard();
         }
 
     } catch (error) {
-        alert(formMessage(error));
+        alert(tr(formMessage(error)));
     }
 });
 
@@ -355,7 +385,7 @@ function screen(next) {
     $("newPasswordForm").reset();
     for (const b of document.querySelectorAll("[data-reveal]")) {
         $(b.dataset.reveal).type = "password";
-        b.textContent = "Show";
+        b.textContent = tr("Show");
     }
     const [title, hint] = {
         login: ["Admin login", "Sign in to manage your products and photos."],
@@ -364,9 +394,9 @@ function screen(next) {
         mfa: ["Two-step verification", "Enter the six-digit code from your authenticator app."],
         change: ["Choose a new password", "Use at least 12 characters. Choose a password you do not use anywhere else."]
     }[next];
-    $("authTitle").textContent = title;
-    $("authHint").textContent = hint;
-    $("submitLogin").textContent = next === "request" ? "Send reset code" : next === "otp" ? "Verify code" : "Sign in";
+    $("authTitle").textContent = tr(title);
+    $("authHint").textContent = tr(hint);
+    $("submitLogin").textContent = tr(next === "request" ? "Send reset code" : next === "otp" ? "Verify code" : "Sign in");
     notice("");
     lock(busy);
 }
@@ -374,7 +404,7 @@ for (const b of document.querySelectorAll("[data-reveal]")) {
     b.addEventListener("click", () => {
         const field = $(b.dataset.reveal);
         field.type = field.type === "password" ? "text" : "password";
-        b.textContent = field.type === "password" ? "Show" : "Hide";
+        b.textContent = tr(field.type === "password" ? "Show" : "Hide");
     });
 }
 $("haveCode").onclick = () => {
@@ -400,8 +430,8 @@ function cancelEnrollment() {
 function securityState(enabled) {
     cancelEnrollment();
     $("enroll").hidden=enabled;
-    $("securityStatus").textContent=enabled ? "Authenticator enabled." :
-        "Add a second sign-in step. Set it up within 10 minutes of a fresh password sign-in.";
+    $("securityStatus").textContent=tr(enabled ? "Authenticator enabled." :
+        "Add a second sign-in step. Set it up within 10 minutes of a fresh password sign-in.");
 }
 $("enroll").onclick=async()=>{
     $("enroll").disabled=true;
@@ -414,7 +444,7 @@ $("enroll").onclick=async()=>{
         $("enroll").hidden=true;
         $("setupCode").focus();
     } catch {
-        $("securityStatus").textContent="Sign out and sign in again with your password to start setup.";
+        $("securityStatus").textContent=tr("Sign out and sign in again with your password to start setup.");
     } finally { $("enroll").disabled=false; }
 };
 $("cancelSetup").onclick=()=>securityState(false);
@@ -427,7 +457,7 @@ $("enrollForm").onsubmit=async event=>{
         await api("mfa",{factor,code:$("setupCode").value});
         securityState(true);
     } catch {
-        $("securityStatus").textContent="Could not verify. Check the current app code and try again.";
+        $("securityStatus").textContent=tr("Could not verify. Check the current app code and try again.");
     } finally { $("setupCode").value=""; busy=false; }
 };
 async function finish(result) {
@@ -446,11 +476,11 @@ async function leave() {
         const result=await api("logout");
         if (result.revoked===false) {
             showLogin();
-            alert("Cookies cleared on this device. Server sign-out could not be confirmed. Close all admin tabs and contact the owner if needed.");
+            alert(tr("Cookies cleared on this device. Server sign-out could not be confirmed. Close all admin tabs and contact the owner if needed."));
         }
         location.replace(location.pathname);
     } catch {
-        alert("Sign-out failed. Check your connection and try again.");
+        alert(tr("Sign-out failed. Check your connection and try again."));
         lock(false);
     }
 }
@@ -490,7 +520,7 @@ $("loginForm").onsubmit=async event=>{
     } finally {
         $("loginPassword").value="";
         $("loginPassword").type="password";
-        document.querySelector('[data-reveal="loginPassword"]').textContent="Show";
+        document.querySelector('[data-reveal="loginPassword"]').textContent=tr("Show");
         $("emailCode").value="";
         lock(false);
     }
@@ -540,4 +570,66 @@ async function startAdmin() {
     } catch { screen("login"); notice("Could not restore your session. Please sign in.",true); }
     finally { lock(false); }
 }
+// Business tools are behind the same authenticated admin API. No contact info in localStorage.
+let enquiryRows=[];
+function quoteTotal(){
+    const n=Number($("quoteArea").value),r=Number($("quoteRate").value);
+    $("quoteTotal").textContent=Number.isFinite(n*r)&&n>0&&r>=0?tr("Estimated total")+": "+money(n*r):"";
+}
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
+function openQuotation(row){
+    $("quotationForm").reset();
+    $("quoteCustomer").value=row?.customer_name||"";$("quotePhone").value=row?.phone||"";
+    $("quoteMaterial").value=row?.material||"";$("quoteArea").value=row?.area_sqft||"";
+    quoteTotal();$("quotationDialog").showModal();
+}
+$("newQuote").onclick=()=>openQuotation();
+$("cancelQuotation").onclick=()=>$("quotationDialog").close();
+$("quotationForm").oninput=quoteTotal;
+$("quotationForm").onsubmit=event=>{
+    event.preventDefault();if(!event.target.reportValidity()||dashboardSection.hidden)return;
+    const qty=Number($("quoteArea").value),rate=Number($("quoteRate").value);
+    if(!Number.isFinite(qty*rate)||qty<=0||rate<0)return;
+    const val=id=>escapeHTML($(id).value.trim());
+    $("printQuotation").innerHTML=`
+      <div class="quote-letterhead"><img src="images/logo-display.webp" width="60" alt=""><div><h1>Shree Hari Marble and Granite</h1><p>Turkha Road, Botad, Gujarat · +91 99248 89521</p></div></div>
+      <h2>${escapeHTML(tr("Quotation"))}</h2><p>${escapeHTML(new Date().toLocaleDateString("en-IN"))}</p>
+      <p><strong>${escapeHTML(tr("Customer name"))}:</strong> ${val("quoteCustomer")} · ${val("quotePhone")}</p>
+      <table><thead><tr><th>${escapeHTML(tr("Material"))}</th><th>${escapeHTML(tr("Quantity / square feet"))}</th><th>${escapeHTML(tr("Rate per unit (INR)"))}</th><th>${escapeHTML(tr("Estimated total"))}</th></tr></thead><tbody><tr><td>${val("quoteMaterial")}</td><td>${qty}</td><td>${money(rate)}</td><td>${money(qty*rate)}</td></tr></tbody></table>
+      <h2>${escapeHTML(tr("Estimated total"))}: ${money(qty*rate)}</h2><p class="quote-terms">${val("quoteTerms")}</p><p>${escapeHTML(tr("This is an estimate, not a tax invoice. Confirm availability and final terms with the factory."))}</p>`;
+    $("quotationDialog").close();
+    document.body.classList.add("printing-quotation");$("printQuotation").hidden=false;
+    window.print();
+};
+window.addEventListener("afterprint",()=>{document.body.classList.remove("printing-quotation");$("printQuotation").hidden=true;$("printQuotation").replaceChildren();});
+function renderEnquiries(){
+    const list=$("enquiriesList");
+    list.innerHTML=enquiryRows.map(r=>`<article class="enquiry-record"><div><strong>${escapeHTML(r.customer_name)}</strong> · ${escapeHTML(r.phone)}
+    <p>${escapeHTML(r.material)}${r.area_sqft!=null?" · "+escapeHTML(r.area_sqft)+" sq ft":""}</p><p>${escapeHTML(r.notes||"")}</p><small>${escapeHTML(new Date(r.created_at).toLocaleString("en-IN"))}</small></div>
+    <div class="enquiry-actions"><label>${escapeHTML(tr("Status"))}<select data-enquiry-status="${escapeHTML(r.id)}">${["new","contacted","closed"].map(v=>`<option value="${v}" ${r.status===v?"selected":""}>${escapeHTML(tr(v))}</option>`).join("")}</select></label>
+    <button type="button" class="secondary-btn" data-enquiry-quote="${escapeHTML(r.id)}">${escapeHTML(tr("Create quotation"))}</button>
+    <button type="button" class="delete-btn" data-enquiry-delete="${escapeHTML(r.id)}">${escapeHTML(tr("Delete"))}</button></div></article>`).join("");
+    message("enquiriesMessage",enquiryRows.length?tr("Enquiries loaded")+": "+enquiryRows.length:tr("No enquiries yet."));
+}
+async function loadEnquiries(){
+    $("loadEnquiries").disabled=true;
+    try{const result=await api("enquiryList");if(!Array.isArray(result.rows))throw new Error();enquiryRows=result.rows;renderEnquiries();}
+    catch{message("enquiriesMessage","Could not load enquiries.",true);}
+    finally{$("loadEnquiries").disabled=false;}
+}
+$("loadEnquiries").onclick=loadEnquiries;
+$("enquiriesList").addEventListener("change",async event=>{
+    const e=event.target,id=e.dataset.enquiryStatus;if(!id)return;e.disabled=true;
+    try{await api("enquiryStatus",{id,status:e.value});await loadEnquiries();}
+    catch{renderEnquiries();message("enquiriesMessage","Could not save this change. Check your connection and admin access.",true);}
+    finally{e.disabled=false;}
+});
+$("enquiriesList").addEventListener("click",async event=>{
+    const b=event.target,id=b.dataset.enquiryQuote||b.dataset.enquiryDelete;
+    const row=enquiryRows.find(r=>r.id===id);if(!row)return;
+    if(b.dataset.enquiryQuote){openQuotation(row);return;}
+    if(!confirm(tr("Permanently delete this enquiry?")))return;
+    b.disabled=true;try{await api("enquiryDelete",{id});await loadEnquiries();}catch{message("enquiriesMessage","Could not save this change. Check your connection and admin access.",true);}finally{b.disabled=false;}
+});
+applyAdminLanguage();
 startAdmin();

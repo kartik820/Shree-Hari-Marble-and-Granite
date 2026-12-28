@@ -717,3 +717,28 @@ body:has(dialog[open]){overflow:hidden}
     .product-info{padding:10px}
     .product-card[open]>.product-summary h3:after,.variety-card[open]>summary h5:after{content:none}
 }
+/* Optional catalogue tools; preserve the existing layout and palette. */
+.advanced-filters{margin:0 0 20px;border:1px solid var(--border);background:#fff;padding:12px 16px}
+.advanced-filters summary{cursor:pointer;color:#76511b;font-weight:650;min-height:44px;display:flex;align-items:center}
+.advanced-filters summary::after{content:'+';margin-left:auto}
+.advanced-filters[open] summary::after{content:'−'}
+.filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;align-items:end}
+.filter-fields label,.enquiry-option label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;min-width:0}
+.filter-fields select,.enquiry-option input,.enquiry-option textarea{width:100%;min-width:0;background:white;border:1px solid #b9af9d;border-radius:5px;padding:10px;color:var(--black);font:16px Arial,sans-serif;min-height:44px}
+.filter-fields button,.compare-bar button,.photo-nav button,.enquiry-option button{min-height:44px;border:1px solid #d3c5aa;background:#fffdf8;color:#604316;padding:8px 12px;border-radius:5px;cursor:pointer;font-weight:600}
+.compare-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:10px;border:1px solid var(--border);font-size:14px}
+.compare-bar button:disabled{opacity:.6;cursor:not-allowed}
+.actions button[aria-pressed="true"]{background:#e0c584;color:var(--black)}
+#compareDialog{width:min(95vw,850px)}
+.comparison-scroll{overflow:auto}
+#comparisonTable{width:100%;border-collapse:collapse;font-size:14px}
+#comparisonTable :is(th,td){padding:10px;border:1px solid var(--border);text-align:left;min-width:110px;overflow-wrap:anywhere}
+#comparisonTable th{background:#eee8da}
+.photo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:14px}
+.enquiry-option{margin-top:16px;border-top:1px solid var(--border);padding-top:10px}
+.enquiry-option summary{font-weight:650;cursor:pointer;min-height:44px;color:#76511b}
+#directEnquiry{display:grid;gap:10px;font-size:14px}
+#directEnquiry p{margin:0}
+#directEnquiry a{text-decoration:underline;color:#76511b}
+@media(max-width:480px){.filter-fields{grid-template-columns:1fr 1fr}.compare-bar{gap:6px}.compare-bar button{flex:1}.photo-nav button{font-size:12px}}
+@media print{#advancedFilters,#compareBar{display:none!important}}

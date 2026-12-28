@@ -6,7 +6,7 @@ const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const tables = ['categories', 'varieties'];
 const windows = new Map();
 const authActions = new Set(['login','otp','recover','mfa','password','enroll']);
-const auditActions = new Set([...authActions,'logout','insert','update','delete','upload']);
+const auditActions = new Set([...authActions,'logout','insert','update','delete','upload','enquiry','enquiryStatus','enquiryDelete']);
 function logEvent(action,status) {
     // Only static action names and numeric outcomes. Never include request or response data.
     if (auditActions.has(action) || status >= 400) {
@@ -15,8 +15,8 @@ function logEvent(action,status) {
 }
 const digest = value => createHash('sha256').update(value).digest('hex');
 const columns = {
-    categories:'id,slug,name_en,name_gu,description_en,description_gu,image_path,is_active',
-    varieties:'id,category_id,name_en,name_gu,description_en,description_gu,colour,size,thickness,finish,image_path,is_active'
+    categories:'id,slug,name_en,name_gu,description_en,description_gu,image_path,is_active,additional_images',
+    varieties:'id,category_id,name_en,name_gu,description_en,description_gu,colour,size,thickness,finish,image_path,is_active,additional_images'
 };
 async function readRows(table,token) {
     const fields = columns[table] + (token && table==='varieties' ? ',categories(name_en)' : '');
@@ -112,6 +112,26 @@ async function upload(token, folder, bytes) {
     await upstream('/storage/v1/object/product-images/' + path,token,'POST',output,{'Content-Type':'image/webp','x-upsert':'false'});
     return {path};
 }
+function validImagePath(path,table) {
+    if (typeof path!=='string') return false;
+    const [dir,name,...tail]=path.split('/');
+    const [id,ext,...rest]=(name||'').split('.');
+    return dir===table && !tail.length && !rest.length && uuid.test(id) && ['jpg','webp','avif','png'].includes(ext);
+}
+function enquiryRecord(b) {
+    const allowed=['action','customer_name','phone','material','area_sqft','notes'];
+    if (Object.keys(b).some(k=>!allowed.includes(k))) fail(400);
+    const clean=(key,max,required=true)=>{
+        const v=b[key];
+        if(typeof v!=='string'||v.length>max||/[\u0000-\u001f\u007f]/.test(v.replace(/\n/g,''))||(required&&!v.trim()))fail(400);
+        return v.trim();
+    };
+    const phone=clean('phone',20).replace(/[ ()-]/g,'');
+    if(!/^\+?[0-9]{10,15}$/.test(phone))fail(400);
+    const area=b.area_sqft;
+    if(area!==null&&(typeof area!=='number'||!Number.isFinite(area)||area<0.0001||area>10000000000))fail(400);
+    return {customer_name:clean('customer_name',120),phone,material:clean('material',250),area_sqft:area,notes:clean('notes',600,false)};
+}
 function record(table,input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) fail(400);
     const isCat = table==='categories';
@@ -119,6 +139,11 @@ function record(table,input) {
         ...(isCat ? {slug:120} : {category_id:36,colour:160,size:160,thickness:160,finish:160})};
     const out = {updated_at:new Date().toISOString()};
     for (const [key,v] of Object.entries(input)) {
+        if (key==='additional_images') {
+            if (!Array.isArray(v)||v.length>4||v.some(path=>typeof path!=='string'||!validImagePath(path,table))) fail(400);
+            out[key]=[...new Set(v)];
+            continue;
+        }
         if (!Object.hasOwn(limits,key)) fail(400);
         if (v!==null && (typeof v!=='string' || v.length>limits[key] || v.includes(String.fromCharCode(0)))) fail(400);
         out[key]=v?.trim() || null;
@@ -147,6 +172,11 @@ async function handle(req,res) {
     if (!b || (!binary && Buffer.byteLength(JSON.stringify(b))>32000)) fail(400);
     const {action,table,id,password,code}=b;
     const ip=digest(String(h['x-vercel-forwarded-for'] || h['x-real-ip'] || 'unknown'));
+    if (action==='enquiry') {
+        limit('enquiry:'+ip,5);
+        await upstream('/rest/v1/customer_enquiries',null,'POST',enquiryRecord(b),{Prefer:'return=minimal'});
+        return {received:true};
+    }
     if (authActions.has(action)) limit('auth:'+ip,30);
     const c=req.cookies || {};
     let token=c['__Host-sh-a'], refresh=c['__Host-sh-r'], remember=c['__Host-sh-m']==='1';
@@ -230,6 +260,18 @@ async function handle(req,res) {
         cookies(res,null);
         const revoked=await auth('logout?scope=global',{},token).then(()=>true,()=>false);
         return {revoked};
+    }
+    if (action==='enquiryList') {
+        const rows=await upstream('/rest/v1/customer_enquiries?select=id,created_at,customer_name,phone,material,area_sqft,notes,status&order=created_at.desc,id.desc&limit=200',token);
+        if(!Array.isArray(rows))fail(502);
+        return {rows};
+    }
+    if (action==='enquiryStatus' || action==='enquiryDelete') {
+        if(typeof id!=='string'||!uuid.test(id))fail(400);
+        if(action==='enquiryStatus'&&!['new','contacted','closed'].includes(b.status))fail(400);
+        const rows=await upstream('/rest/v1/customer_enquiries?id=eq.'+id+'&select=id',token,action==='enquiryStatus'?'PATCH':'DELETE',action==='enquiryStatus'?{status:b.status}:undefined,{Prefer:'return=representation'});
+        if(rows?.length!==1)fail(403);
+        return {};
     }
     if (!tables.includes(table)) fail(400);
     if (action==='upload') {

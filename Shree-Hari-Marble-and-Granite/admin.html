@@ -10,15 +10,16 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
-    <link rel="stylesheet" href="css/admin.css?v=security3">
+    <link rel="stylesheet" href="css/admin.css?v=business1">
 </head>
 <body>
 
 <header class="admin-header">
     <a href="/" class="wordmark"><img src="images/logo-display.webp" alt="" width="50" height="50">
         <span>SHREE HARI<small>MARBLE AND GRANITE</small></span></a>
-    <a class="store-link" href="/">View website ↗</a>
-    <button id="logoutBtn" class="logout-btn" hidden>Logout</button>
+    <a class="store-link" href="/" data-admin-text="View website ↗">View website ↗</a>
+    <button id="adminLanguage" class="secondary-btn" type="button" aria-label="Switch admin language">ગુજરાતી</button>
+    <button id="logoutBtn" class="logout-btn" hidden data-admin-text="Logout">Logout</button>
 </header>
 
 <main class="admin-container">
@@ -29,50 +30,50 @@
             <div><p>Shree Hari</p>Marble &amp; Granite</div>
         </div>
         <div class="access">
-            <p class="kicker">CATALOGUE ADMIN</p>
+            <p class="kicker" data-admin-text="CATALOGUE ADMIN">CATALOGUE ADMIN</p>
             <h1 id="authTitle" tabindex="-1">Admin login</h1>
             <p id="authHint">Sign in to manage your products and photos.</p>
             <form id="loginForm" method="post">
-                <label for="loginEmail">Email address</label>
+                <label for="loginEmail" data-admin-text="Email address">Email address</label>
                 <input type="email" id="loginEmail" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="username" inputmode="email" required>
                 <div id="credentials">
-                    <label for="loginPassword">Password</label>
+                    <label for="loginPassword" data-admin-text="Password">Password</label>
                     <div class="password-wrap">
                         <input type="password" id="loginPassword" autocomplete="current-password" required>
                         <button type="button" data-reveal="loginPassword" aria-controls="loginPassword">Show</button>
                     </div>
                     <div class="auth-options">
-                        <label for="remember"><input type="checkbox" id="remember" autocomplete="off" aria-describedby="deviceHint">Remember me</label>
-                        <button type="button" id="forgot">Forgot password?</button>
+                        <label for="remember"><input type="checkbox" id="remember" autocomplete="off" aria-describedby="deviceHint"><span data-admin-text="Remember me">Remember me</span></label>
+                        <button type="button" id="forgot" data-admin-text="Forgot password?">Forgot password?</button>
                     </div>
-                    <small id="deviceHint">Only use this on a device you trust.</small>
+                    <small id="deviceHint" data-admin-text="Only use this on a device you trust.">Only use this on a device you trust.</small>
                 </div>
                 <div id="codeFields" hidden>
-                    <label for="emailCode">Reset code · ઈમેલમાં આવેલો કોડ</label>
+                    <label for="emailCode" data-admin-text="Reset code · ઈમેલમાં આવેલો કોડ">Reset code · ઈમેલમાં આવેલો કોડ</label>
                     <input type="text" id="emailCode" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required disabled>
                 </div>
                 <button id="submitLogin" type="submit" class="primary-btn" disabled>Sign in</button>
             </form>
-            <button type="button" id="haveCode" hidden>Enter a code I already have</button>
-            <button type="button" id="requestAgain" hidden>Request a new code</button>
+            <button type="button" id="haveCode" hidden data-admin-text="Enter a code I already have">Enter a code I already have</button>
+            <button type="button" id="requestAgain" hidden data-admin-text="Request a new code">Request a new code</button>
             <form id="mfaForm" hidden method="post">
-                <label for="mfaCode">Authenticator code</label>
+                <label for="mfaCode" data-admin-text="Authenticator code">Authenticator code</label>
                 <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-                <button class="primary-btn" type="submit">Verify and continue</button>
+                <button class="primary-btn" type="submit" data-admin-text="Verify and continue">Verify and continue</button>
             </form>
             <form id="newPasswordForm" method="post" hidden>
-                <label for="newPassword">New password</label>
+                <label for="newPassword" data-admin-text="New password">New password</label>
                 <div class="password-wrap">
                     <input type="password" id="newPassword" autocomplete="new-password" minlength="12" required>
                     <button type="button" data-reveal="newPassword" aria-controls="newPassword">Show</button>
                 </div>
-                <label for="confirmPassword">Confirm new password</label>
+                <label for="confirmPassword" data-admin-text="Confirm new password">Confirm new password</label>
                 <input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" required>
-                <button type="submit" class="primary-btn">Update password</button>
+                <button type="submit" class="primary-btn" data-admin-text="Update password">Update password</button>
             </form>
-            <button type="button" id="backLogin" hidden>← Back to sign in</button>
+            <button type="button" id="backLogin" hidden data-admin-text="← Back to sign in">← Back to sign in</button>
             <p id="loginMessage" role="status" aria-live="polite" class="message">Connecting…</p>
-            <noscript>Enable JavaScript to sign in.</noscript>
+            <noscript data-admin-text="Enable JavaScript to sign in.">Enable JavaScript to sign in.</noscript>
         </div>
     </section>
 
@@ -80,108 +81,137 @@
     <section id="dashboardSection" hidden>
 
         <section class="panel" aria-label="Account security">
-            <h2>Two-step verification</h2>
+            <h2 data-admin-text="Two-step verification">Two-step verification</h2>
             <p id="securityStatus" role="status"></p>
-            <button type="button" class="secondary-btn" id="enroll" hidden>Set up authenticator</button>
+            <button type="button" class="secondary-btn" id="enroll" hidden data-admin-text="Set up authenticator">Set up authenticator</button>
             <form id="enrollForm" hidden method="post">
-                <p>In your authenticator app, add a time-based key for Shree Hari. Keep the key private. You will need the app to sign in and reset your password.</p>
+                <p data-admin-text="In your authenticator app, add a time-based key for Shree Hari. Keep the key private. You will need the app to sign in and reset your password.">In your authenticator app, add a time-based key for Shree Hari. Keep the key private. You will need the app to sign in and reset your password.</p>
                 <code id="setupKey" dir="ltr"></code>
-                <label for="setupCode">Enter the app’s six-digit code</label>
+                <label for="setupCode" data-admin-text="Enter the app’s six-digit code">Enter the app’s six-digit code</label>
                 <input id="setupCode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-                <button type="submit" class="primary-btn">Enable two-step verification</button>
-                <button type="button" class="secondary-btn" id="cancelSetup">Cancel</button>
+                <button type="submit" class="primary-btn" data-admin-text="Enable two-step verification">Enable two-step verification</button>
+                <button type="button" class="secondary-btn" id="cancelSetup" data-admin-text="Cancel">Cancel</button>
             </form>
         </section>
         <div class="welcome-row">
             <div>
-                <h1>Dashboard</h1>
-                <p>Manage your public product catalogue.</p>
+                <h1 data-admin-text="Dashboard">Dashboard</h1>
+                <p data-admin-text="Manage your public product catalogue.">Manage your public product catalogue.</p>
             </div>
-            <span class="admin-status">Authorized Admin</span>
+            <span class="admin-status" data-admin-text="Authorized Admin">Authorized Admin</span>
         </div>
 
+        <section class="panel business-panel">
+            <h2 data-admin-text="Customer Enquiries">Customer Enquiries</h2>
+            <p data-admin-text="Private enquiries from the website. Latest 200 enquiries.">Private enquiries from the website. Latest 200 enquiries.</p>
+            <div class="form-actions"><button type="button" class="primary-btn" id="loadEnquiries" data-admin-text="Load enquiries">Load enquiries</button><button type="button" class="secondary-btn" id="newQuote" data-admin-text="Create quotation">Create quotation</button></div>
+            <p id="enquiriesMessage" role="status" class="message"></p><div id="enquiriesList"></div>
+        </section>
+        <dialog id="quotationDialog" aria-labelledby="quotationHeading">
+            <form id="quotationForm">
+                <h2 id="quotationHeading" data-admin-text="Professional quotation">Professional quotation</h2>
+                <p data-admin-text="Enter confirmed prices. This is an estimate, not a tax invoice.">Enter confirmed prices. This is an estimate, not a tax invoice.</p>
+                <label for="quoteCustomer" data-admin-text="Customer name">Customer name</label><input id="quoteCustomer" maxlength="120" required>
+                <label for="quotePhone" data-admin-text="Phone number">Phone number</label><input id="quotePhone" maxlength="20" type="tel">
+                <label for="quoteMaterial" data-admin-text="Material">Material</label><input id="quoteMaterial" maxlength="250" required>
+                <label for="quoteArea" data-admin-text="Quantity / square feet">Quantity / square feet</label><input id="quoteArea" type="number" min="0.01" max="100000000" step="any" required>
+                <label for="quoteRate" data-admin-text="Rate per unit (INR)">Rate per unit (INR)</label><input id="quoteRate" type="number" min="0" max="10000000" step="0.01" required>
+                <label for="quoteTerms" data-admin-text="Notes / terms (optional)">Notes / terms (optional)</label><textarea id="quoteTerms" maxlength="600" rows="3"></textarea>
+                <p id="quoteTotal" class="message" role="status"></p>
+                <div class="form-actions"><button class="primary-btn" type="submit" data-admin-text="Print / Save PDF">Print / Save PDF</button><button id="cancelQuotation" class="secondary-btn" type="button" data-admin-text="Close">Close</button></div>
+            </form>
+        </dialog>
+        <section id="printQuotation" hidden aria-label="Quotation"></section>
         <div class="dashboard-grid">
 
             <!-- CATEGORY MANAGEMENT -->
             <section class="panel">
-                <h2>Product Categories</h2>
+                <h2 data-admin-text="Product Categories">Product Categories</h2>
 
                 <form id="categoryForm">
                     <input type="hidden" id="categoryId">
 
-                    <label for="categoryNameEn">Category Name (English)</label>
+                    <label for="categoryNameEn" data-admin-text="Category Name (English)">Category Name (English)</label>
                     <input id="categoryNameEn" maxlength="120" required>
 
-                    <label for="categoryNameGu">Category Name (Gujarati)</label>
+                    <label for="categoryNameGu" data-admin-text="Category Name (Gujarati)">Category Name (Gujarati)</label>
                     <input id="categoryNameGu" maxlength="120">
 
-                    <label for="categoryDescriptionEn">Description (English)</label>
+                    <label for="categoryDescriptionEn" data-admin-text="Description (English)">Description (English)</label>
                     <textarea id="categoryDescriptionEn" maxlength="3000"></textarea>
 
-                    <label for="categoryDescriptionGu">Description (Gujarati)</label>
+                    <label for="categoryDescriptionGu" data-admin-text="Description (Gujarati)">Description (Gujarati)</label>
                     <textarea id="categoryDescriptionGu" maxlength="3000"></textarea>
 
-                    <label for="categoryImage">Category Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
+                    <label for="categoryImage" data-admin-text="Category Photo · JPG, PNG, WebP or AVIF up to 5 MB">Category Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="categoryImage" accept="image/jpeg,image/png,image/webp,image/avif">
+                    <label for="categoryExtras" data-admin-text="Additional photos (up to 4)">Additional photos (up to 4)</label>
+                    <input type="file" id="categoryExtras" multiple accept="image/jpeg,image/png,image/webp,image/avif">
+                    <p id="categoryExtraCount" class="message"></p>
+                    <label class="extra-clear"><input type="checkbox" id="categoryClearExtras"><span data-admin-text="Replace or remove existing additional photos">Replace or remove existing additional photos</span></label>
 
                     <div class="form-actions">
-                        <button class="primary-btn" type="submit">Save Category</button>
-                        <button class="secondary-btn" type="button" id="resetCategory">Clear</button>
+                        <button class="primary-btn" type="submit" data-admin-text="Save Category">Save Category</button>
+                        <button class="secondary-btn" type="button" id="resetCategory" data-admin-text="Clear">Clear</button>
                     </div>
                     <p id="categoryMessage" class="message" role="status"></p>
                 </form>
 
-                <h3>Existing Categories</h3>
+                <h3 data-admin-text="Existing Categories">Existing Categories</h3>
                 <div id="categoryList"></div>
             </section>
 
             <!-- VARIETY MANAGEMENT -->
             <section class="panel">
-                <h2>Product Varieties</h2>
+                <h2 data-admin-text="Product Varieties">Product Varieties</h2>
 
                 <form id="varietyForm">
                     <input type="hidden" id="varietyId">
 
-                    <label for="varietyCategory">Select Category</label>
+                    <label for="varietyCategory" data-admin-text="Select Category">Select Category</label>
                     <select id="varietyCategory" required>
-                        <option value="">Select Category</option>
+                        <option value="" data-admin-text="Select Category">Select Category</option>
                     </select>
 
-                    <label for="varietyNameEn">Variety Name (English)</label>
+                    <label for="varietyNameEn" data-admin-text="Variety Name (English)">Variety Name (English)</label>
                     <input id="varietyNameEn" maxlength="120" required>
 
-                    <label for="varietyNameGu">Variety Name (Gujarati)</label>
+                    <label for="varietyNameGu" data-admin-text="Variety Name (Gujarati)">Variety Name (Gujarati)</label>
                     <input id="varietyNameGu" maxlength="120">
 
-                    <label for="varietyDescriptionEn">Description (English)</label>
+                    <label for="varietyDescriptionEn" data-admin-text="Description (English)">Description (English)</label>
                     <textarea id="varietyDescriptionEn" maxlength="3000"></textarea>
 
-                    <label for="varietyDescriptionGu">Description (Gujarati)</label>
+                    <label for="varietyDescriptionGu" data-admin-text="Description (Gujarati)">Description (Gujarati)</label>
                     <textarea id="varietyDescriptionGu" maxlength="3000"></textarea>
 
-                    <label for="varietyColour">Colour</label>
+                    <label for="varietyColour" data-admin-text="Colour">Colour</label>
                     <input id="varietyColour" maxlength="160">
 
-                    <label for="varietySize">Size</label>
+                    <label for="varietySize" data-admin-text="Size">Size</label>
                     <input id="varietySize" maxlength="160">
 
-                    <label for="varietyThickness">Thickness</label>
+                    <label for="varietyThickness" data-admin-text="Thickness">Thickness</label>
                     <input id="varietyThickness" maxlength="160">
 
-                    <label for="varietyFinish">Finish</label>
+                    <label for="varietyFinish" data-admin-text="Finish">Finish</label>
                     <input id="varietyFinish" maxlength="160">
 
-                    <label for="varietyImage">Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
+                    <label for="varietyImage" data-admin-text="Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB">Variety Photo · JPG, PNG, WebP or AVIF up to 5 MB</label>
                     <input type="file" id="varietyImage" accept="image/jpeg,image/png,image/webp,image/avif">
+                    <label for="varietyExtras" data-admin-text="Additional photos (up to 4)">Additional photos (up to 4)</label>
+                    <input type="file" id="varietyExtras" multiple accept="image/jpeg,image/png,image/webp,image/avif">
+                    <p id="varietyExtraCount" class="message"></p>
+                    <label class="extra-clear"><input type="checkbox" id="varietyClearExtras"><span data-admin-text="Replace or remove existing additional photos">Replace or remove existing additional photos</span></label>
 
                     <div class="form-actions">
-                        <button class="primary-btn" type="submit">Save Variety</button>
-                        <button class="secondary-btn" type="button" id="resetVariety">Clear</button>
+                        <button class="primary-btn" type="submit" data-admin-text="Save Variety">Save Variety</button>
+                        <button class="secondary-btn" type="button" id="resetVariety" data-admin-text="Clear">Clear</button>
                     </div>
                     <p id="varietyMessage" class="message" role="status"></p>
                 </form>
 
-                <h3>Existing Varieties</h3>
+                <h3 data-admin-text="Existing Varieties">Existing Varieties</h3>
                 <div id="varietyList"></div>
             </section>
 
@@ -190,7 +220,7 @@
 </main>
 
 <script src="js/supabase.js?v=security3"></script>
-<script src="js/admin.js?v=security4"></script>
+<script src="js/admin.js?v=business1"></script>
 
 </body>
 </html>

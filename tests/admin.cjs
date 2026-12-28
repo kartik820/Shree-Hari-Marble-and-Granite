@@ -3,11 +3,11 @@ process.chdir(require('node:path').resolve(__dirname,'../Shree-Hari-Marble-and-G
 const submit={preventDefault(){}};
 async function fixture(query='',mfa=false) {
     const elements={},events=[],removed=[];
-    const el=id=>elements[id]??={id,value:'',style:{},dataset:{},hidden:false,reset(){},setAttribute(){},focus(){},addEventListener(){},appendChild(){},querySelectorAll(){return []}};
+    const el=id=>elements[id]??={id,value:'',style:{},dataset:{},hidden:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true},reset(){},setAttribute(){},focus(){},addEventListener(){},appendChild(){},querySelectorAll(){return []}};
     const html=fs.readFileSync('admin.html','utf8');
     const ctx=vm.createContext({
-        window:{addEventListener(){}},localStorage:{removeItem:k=>removed.push(k)},
-        document:{getElementById(id){assert(html.includes('id="'+id+'"'),id);return el(id)},querySelector:el,querySelectorAll(){return[]},addEventListener(){}},
+        window:{addEventListener(){},print(){events.push("print")}},localStorage:{removeItem:k=>removed.push(k)},
+        document:{body:{classList:{add(){},remove(){}}},getElementById(id){assert(html.includes('id="'+id+'"'),id);return el(id)},querySelector:el,querySelectorAll(){return[]},addEventListener(){}},
         location:{search:query,pathname:'/admin.html',replace(){events.push('left')}},history:{replaceState(){}},URLSearchParams,TextEncoder,
         async fetch(url,init){
             assert.equal(url,'/api/admin');assert.equal(init.headers['X-SH-Admin'],'1');
@@ -43,6 +43,13 @@ async function fixture(query='',mfa=false) {
             assert.equal(el('setupKey').textContent,'');
         }
         assert(el('enroll').hidden);
+        el('adminLanguage').onclick();assert.equal(el('adminLanguage').textContent,'English');
+        el('adminLanguage').onclick();assert.equal(el('adminLanguage').textContent,'ગુજરાતી');
+        el('newQuote').onclick();assert(el('quotationDialog').open);
+        el('quoteCustomer').value='<test>';el('quotePhone').value='1234567890';
+        el('quoteMaterial').value='Marble';el('quoteArea').value='20';el('quoteRate').value='30';
+        el('quotationForm').onsubmit({preventDefault(){},target:el('quotationForm')});
+        assert(events.includes('print'));assert(el('printQuotation').innerHTML.includes('&lt;test&gt;'));assert(el('printQuotation').innerHTML.includes('600'));
         await el('logoutBtn').onclick();assert.equal(events.at(-1),'left');
     }
     const {el,events}=await fixture('?reset=email-code');

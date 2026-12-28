@@ -302,3 +302,23 @@ button:disabled{opacity:.58;cursor:wait}
 #mfaForm:not([hidden]){display:grid;gap:8px}
 #securityStatus{margin-bottom:12px}
 #dashboardSection>.panel{margin-bottom:18px}
+.extra-clear{display:flex;align-items:center;gap:8px;min-height:44px}.extra-clear input{width:18px;height:18px;flex:none}
+.business-panel{margin:20px 0}
+.enquiry-record{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,260px);gap:14px;border-top:1px solid #e4dccb;padding:18px 0;overflow-wrap:anywhere}
+.enquiry-actions{display:grid;gap:8px;align-content:start}.enquiry-actions button{min-height:44px;border:0;border-radius:4px;font-weight:600;padding:8px 12px;cursor:pointer}
+#quotationDialog{border:1px solid #d9d1c2;border-radius:10px;background:white;color:#292821;width:min(94vw,590px);max-height:90dvh;padding:22px;margin:auto;overflow:auto}
+#quotationDialog::backdrop{background:#11110fb0}
+#quotationDialog h2{font-size:24px}#quoteTotal{font-size:18px;font-weight:700}
+body:has(#quotationDialog[open]){overflow:hidden}
+@media(max-width:540px){.enquiry-record{grid-template-columns:1fr}.business-panel .form-actions{flex-wrap:wrap}}
+@media screen{#printQuotation{display:none!important}}
+@media print{
+ body.printing-quotation{background:white;color:black;font:12pt Arial,sans-serif}
+ body.printing-quotation>header,body.printing-quotation #loginSection,body.printing-quotation #dashboardSection> :not(#printQuotation){display:none!important}
+ body.printing-quotation .admin-container{width:100%;margin:0}
+ body.printing-quotation #printQuotation{display:block!important;width:100%;padding:15mm}
+ .quote-letterhead{display:flex;align-items:center;gap:14px;border-bottom:2px solid #111;padding-bottom:15px;margin-bottom:20px}
+ #printQuotation h1{font-size:20pt}#printQuotation h2{font-size:16pt;margin:13px 0}#printQuotation table{border-collapse:collapse;width:100%;margin:18px 0}
+ #printQuotation :is(th,td){border:1px solid #777;padding:8px;text-align:left;overflow-wrap:anywhere}
+ .quote-terms{white-space:pre-wrap;overflow-wrap:anywhere}
+}

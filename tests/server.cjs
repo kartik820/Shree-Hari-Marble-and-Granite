@@ -55,8 +55,24 @@ async function run(body,changes={}){
     assert.equal((await run({...write,id:'unknown'})).status,400);
     assert.equal((await run({...write,record:{...write.record,user_id:id}})).status,400);
     assert.equal((await run(write)).status,200);
+    const photo='categories/'+id+'.webp';
+    assert.equal((await run({...write,record:{...write.record,additional_images:[photo]}})).status,200);
+    assert.equal((await run({...write,record:{...write.record,additional_images:["https://example.org/x"]}})).status,400);
+    assert.equal((await run({...write,record:{...write.record,additional_images:Array(5).fill(photo)}})).status,400);
+    const enquiry={action:'enquiry',customer_name:'Synthetic test',phone:'9999990000',material:'Stone',area_sqft:20,notes:''};
+    assert.equal((await run(enquiry,{cookies:{}})).status,200);
+    assert.equal((await run({...enquiry,status:'closed'},{cookies:{}})).status,400);
+    assert.equal((await run({...enquiry,phone:'bad'},{cookies:{}})).status,400);
+    assert.equal((await run({action:'enquiryList'},{cookies:{}})).status,401);
+    isAdmin=false;assert.equal((await run({action:'enquiryList'})).status,403);isAdmin=true;
+    assert.equal((await run({action:'enquiryList'})).status,200);
+    assert.equal((await run({action:'enquiryStatus',id,status:'contacted'})).status,200);
+    assert.equal((await run({action:'enquiryStatus',id,status:'bad'})).status,400);
+    assert.equal((await run({action:'enquiryDelete',id})).status,200);
+
     factors=[{factor_type:'totp',status:'verified',id}];
     assert.deepEqual((await run(list)).body,{needsMfa:true});
+    assert.deepEqual((await run({action:'enquiryList'})).body,{needsMfa:true});
     assert.equal((await run({action:'mfa',code:'123456'})).body.mfa,true);
     factors=[];
     assert.equal((await run({action:'password',password:'sample phrase'})).status,403);
@@ -82,7 +98,7 @@ async function run(body,changes={}){
     console.info=originalLog;
     assert(logs.length && logs.every(s=>Object.keys(JSON.parse(s)).join(',')==='event,status'));
     assert(!logs.join('').includes('tester@example.org'));
-    assert(!logs.join('').includes(token));
+    assert(!logs.join('').includes(token));assert(!logs.join('').includes('9999990000'));
     console.log('PASS logout refresh, failure reporting, redacted events, account throttle');
     console.log('PASS origin, missing session, role, cookie flags, IDs, writable fields, MFA, recovery, images, catalogue, throttling');
 })().catch(err=>{console.error(err);process.exitCode=1});

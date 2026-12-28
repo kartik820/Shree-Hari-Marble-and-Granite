@@ -39,7 +39,7 @@
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=business1">
     <link rel="stylesheet" href="css/guides.css">
 
     <script type="application/ld+json">
@@ -200,6 +200,17 @@
                     <button id="printCatalogue" data-i18n="pdf">Print / Save PDF</button>
                     <button class="gold" id="quote" data-i18n="quote">Get a quote</button>
                 </div>
+                <details id="advancedFilters" class="advanced-filters" hidden><summary data-i18n="filters">Advanced filters</summary>
+                    <div class="filter-fields">
+                    <label><span data-i18n="material">Material</span><select id="filterCategory"></select></label>
+                    <label><span data-i18n="colour">Colour</span><select id="filterColour"></select></label>
+                    <label><span data-i18n="size">Size</span><select id="filterSize"></select></label>
+                    <label><span data-i18n="thickness">Thickness</span><select id="filterThickness"></select></label>
+                    <label><span data-i18n="finish">Finish</span><select id="filterFinish"></select></label>
+                    <button type="button" id="resetFilters" data-i18n="clearFilters">Clear filters</button>
+                    </div>
+                </details>
+                <div id="compareBar" class="compare-bar" hidden><span id="compareCount" aria-live="polite"></span><button id="compareOpen" type="button" data-i18n="compare">Compare products</button><button id="compareClear" type="button" data-i18n="clearSelection">Clear selection</button></div>
                 <p id="results" aria-live="polite"></p>
                 <div class="products-grid">
 
@@ -694,7 +705,7 @@
     <a id="floating" href="https://wa.me/919924889521" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
     <dialog id="lightbox" aria-labelledby="photoName">
         <div class="bar"><strong id="photoName"></strong><button id="zoom">2×</button><button data-close data-i18n="close">Close</button></div>
-        <div class="photo"><img id="largePhoto" alt=""></div>
+        <div id="photoNav" class="photo-nav" hidden><button type="button" id="photoPrev" data-i18n="previous">Previous photo</button><span id="photoCount" aria-live="polite"></span><button type="button" id="photoNext" data-i18n="next">Next photo</button></div><div class="photo"><img id="largePhoto" alt=""></div>
     </dialog>
     <dialog id="estimate" aria-labelledby="quoteTitle">
         <div class="bar"><h2 id="quoteTitle" data-i18n="quote">Get a quote</h2><button data-close data-i18n="close">Close</button></div>
@@ -709,10 +720,23 @@
             <output id="area" for="len wid qty"></output>
             <button class="gold" data-i18n="send">Continue to WhatsApp ↗</button>
         </form>
+        <details class="enquiry-option">
+            <summary data-i18n="directEnquiry">Send enquiry to factory instead</summary>
+            <form id="directEnquiry">
+                <label><span data-i18n="customerName">Your name</span><input id="leadName" maxlength="120" autocomplete="name" required></label>
+                <label><span data-i18n="phoneNumber">Phone number</span><input id="leadPhone" type="tel" maxlength="20" autocomplete="tel" required></label>
+                <label><span data-i18n="notesLabel">Notes (optional)</span><textarea id="leadNotes" maxlength="600" rows="3"></textarea></label>
+                <p data-i18n="enquiryPrivacy">Your contact details will be sent to the factory for this enquiry. No payment or order is taken.</p>
+                <a href="/privacy.html" data-i18n="privacyPolicy">Privacy notice</a>
+                <button class="gold" id="leadSubmit" type="submit" data-i18n="sendEnquiry">Send enquiry</button>
+                <p id="leadStatus" role="status"></p>
+            </form>
+        </details>
     </dialog>
+    <dialog id="compareDialog" aria-labelledby="compareTitle"><div class="bar"><h2 id="compareTitle" data-i18n="compare">Compare products</h2><button data-close data-i18n="close">Close</button></div><div class="comparison-scroll"><table id="comparisonTable"></table></div></dialog>
     <!-- SCRIPTS -->
     <script src="js/supabase.js?v=security3" defer></script>
-    <script src="js/script.js?v=20261222" defer></script>
+    <script src="js/script.js?v=business1" defer></script>
 
 
 </body>
