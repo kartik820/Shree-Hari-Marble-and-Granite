@@ -731,6 +731,7 @@ body:has(dialog[open]){overflow:hidden}
 .actions button[aria-pressed="true"]{background:#e0c584;color:var(--black)}
 #compareDialog{width:min(95vw,850px)}
 .comparison-scroll{overflow:auto}
+.comparison-scroll:focus-visible{outline:2px solid #76511b;outline-offset:2px}
 #comparisonTable{width:100%;border-collapse:collapse;font-size:14px}
 #comparisonTable :is(th,td){padding:10px;border:1px solid var(--border);text-align:left;min-width:110px;overflow-wrap:anywhere}
 #comparisonTable th{background:#eee8da}

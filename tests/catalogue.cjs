@@ -13,6 +13,21 @@ el('.products-grid').querySelectorAll=sel=>sel.includes('details')?[el('v-3')]:[
 ctx.setLanguage('gu');assert(el('v-3').open);assert(html().includes('બધી સાઇઝ'));assert(!html().includes('Black, White'))
 el('len').valueAsNumber=10;el('wid').valueAsNumber=12;el('qty').valueAsNumber=2;ctx.calculate();assert(el('area').textContent.startsWith('240'))
 for(let [,k] of fs.readFileSync('index.html','utf8').matchAll(/data-i18n="([^"]+)"/g))assert(ctx.getText(k),k)
+const granite=el('p-granite'),other=el('p-new');
+granite.querySelectorAll=()=>[el('v-3')];
+el('.products-grid').children=[granite,other];
+granite.open=false;
+el('findStone').value='collection';ctx.filterCards();
+assert(granite.open && !granite.hidden && !el('v-3').hidden && other.hidden);
+ctx.resetFilters();
+assert(!granite.open && !other.hidden);
+granite.open=true;
+ctx.setLanguage('en');
+el('findStone').value='બધી સાઇઝ';ctx.filterCards();
+assert(!granite.hidden && !el('v-3').hidden && other.hidden);
+ctx.resetFilters();
+assert(granite.open);
+console.log('Verified matching varieties, restored selections, Gujarati terms in English');
 console.log('Verified catalogue, new/deleted categories, translation, selection and area')
 })
 const sample = {id:9,slug:'sample',name_en:'A < B & "C"',description_en:'<example>test</example>'}

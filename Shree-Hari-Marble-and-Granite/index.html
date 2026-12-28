@@ -39,7 +39,7 @@
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=business2">
+    <link rel="stylesheet" href="css/style.css?v=20261228f">
     <link rel="stylesheet" href="css/guides.css">
 
     <script type="application/ld+json">
@@ -107,9 +107,9 @@
             </nav>
 
             <div class="header-actions">
-                <div class="language-switch" aria-label="Select language">
-                    <button class="lang-btn active" data-lang="en" type="button">EN</button>
-                    <button class="lang-btn" data-lang="gu" type="button">ગુજ</button>
+                <div class="language-switch" role="group" aria-label="Select language">
+                    <button class="lang-btn active" data-lang="en" lang="en" type="button">EN</button>
+                    <button class="lang-btn" data-lang="gu" lang="gu" type="button">ગુજ</button>
                 </div>
 
                 <a href="tel:+919924889521" class="btn btn-primary" data-i18n="callUs">
@@ -726,21 +726,21 @@
         </form>
         <details class="enquiry-option">
             <summary data-i18n="directEnquiry">Send enquiry to factory instead</summary>
-            <form id="directEnquiry">
-                <label><span data-i18n="customerName">Your name</span><input id="leadName" maxlength="120" autocomplete="name" required></label>
+            <form id="directEnquiry" method="post">
+                <label><span data-i18n="customerName">Your name</span><input id="leadName" maxlength="120" pattern=".*\S.*" autocomplete="name" required></label>
                 <label><span data-i18n="phoneNumber">Phone number</span><input id="leadPhone" type="tel" maxlength="20" autocomplete="tel" required></label>
                 <label><span data-i18n="notesLabel">Notes (optional)</span><textarea id="leadNotes" maxlength="600" rows="3"></textarea></label>
                 <p data-i18n="enquiryPrivacy">Your contact details will be sent to the factory for this enquiry. No payment or order is taken.</p>
-                <a href="/privacy.html" data-i18n="privacyPolicy">Privacy notice</a>
+                <a href="/privacy.html" lang="en" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
                 <button class="gold" id="leadSubmit" type="submit" data-i18n="sendEnquiry">Send enquiry</button>
                 <p id="leadStatus" role="status"></p>
             </form>
         </details>
     </dialog>
-    <dialog id="compareDialog" aria-labelledby="compareTitle"><div class="bar"><h2 id="compareTitle" data-i18n="compare">Compare products</h2><button data-close data-i18n="close">Close</button></div><div class="comparison-scroll"><table id="comparisonTable"></table></div></dialog>
+    <dialog id="compareDialog" aria-labelledby="compareTitle"><div class="bar"><h2 id="compareTitle" data-i18n="compare">Compare products</h2><button data-close data-i18n="close">Close</button></div><div class="comparison-scroll" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="comparisonTable"></table></div></dialog>
     <!-- SCRIPTS -->
     <script src="js/supabase.js?v=security3" defer></script>
-    <script src="js/script.js?v=business2" defer></script>
+    <script src="js/script.js?v=20261228f" defer></script>
 
 
 </body>

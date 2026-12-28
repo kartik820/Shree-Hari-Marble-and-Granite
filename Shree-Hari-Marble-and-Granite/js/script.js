@@ -544,7 +544,7 @@ function renderCategory(category, index) {
 
 function renderDynamicProducts() {
     if (!productsGrid || !catalogueLoaded) return;
-    const opened = new Set([...productsGrid.querySelectorAll("details[open]")].map(d => d.id));
+    const opened = new Set([...productsGrid.querySelectorAll("details[open]")].filter(d=>!d.dataset.filterOpened).map(d => d.id));
     const categories = dynamicCategories.map(row => {
         const defaults = categoryConfig.find(c => c.slug === row.slug);
         return { ...row, defaults, image: defaults?.image };
@@ -706,6 +706,12 @@ window.addEventListener("load", updateActiveNavigation);
 
 // Display strings shared by catalogue tools and static sections.
 const labels = {
+    menuLabel:["Main navigation","મુખ્ય મેનુ"],
+    chooseLanguage:["Select language","ભાષા પસંદ કરો"],
+    guideNav:["Stone guides","પથ્થર ખરીદવાની માર્ગદર્શિકા"],
+    businessHome:["Shree Hari Marble and Granite Home","Shree Hari Marble and Granite હોમ"],
+    rateMessage:["Too many enquiries. Please wait before sending another, or contact us on WhatsApp.","હમણાં ઘણી પૂછપરછ મળી છે. થોડી વાર પછી મોકલો અથવા WhatsApp પર સંપર્ક કરો."],
+    invalidName:["Enter your name.","તમારું નામ લખો."],
     offlineNotice:["Showing a saved catalogue. Please confirm details with the factory.","સાચવેલો કેટલોગ દેખાય છે. તાજી માહિતી માટે ફેક્ટરીનો સંપર્ક કરો."],
     reloadCatalogue:["Try again","ફરી પ્રયાસ કરો"],
     checkFactory:["Ask the factory","ફેક્ટરીને પૂછો"],
@@ -714,7 +720,7 @@ const labels = {
     invalidNumber:["Enter a phone number with 10 to 15 digits.","10 થી 15 અંકનો ફોન નંબર લખો."],
     filters:["Advanced filters","વિગતવાર ફિલ્ટર"], all:["All","બધા"], clearFilters:["Clear filters","ફિલ્ટર સાફ કરો"],
     compare:["Compare products","પ્રોડક્ટની સરખામણી"], compareAdd:["Compare","સરખાવો"], compareRemove:["Selected","પસંદ કરેલ"], clearSelection:["Clear selection","પસંદગી સાફ કરો"], compareLimit:["Select up to 3 products.","વધુમાં વધુ 3 પ્રોડક્ટ પસંદ કરો."], compareSelected:["selected","પસંદ કરેલ"],
-    directEnquiry:["Send enquiry to factory instead","ફેક્ટરીને સીધી પૂછપરછ મોકલો"], customerName:["Your name","તમારું નામ"], phoneNumber:["Phone number","મોબાઇલ નંબર"], notesLabel:["Notes (optional)","નોંધ (વૈકલ્પિક)"], enquiryPrivacy:["Your contact details will be sent to the factory for this enquiry. No payment or order is taken.","આ પૂછપરછ માટે તમારી સંપર્ક માહિતી ફેક્ટરીને મોકલાશે. અહીં ઓર્ડર કે પેમેન્ટ લેવાતું નથી."], privacyPolicy:["Privacy notice","ગોપનીયતા"], sendEnquiry:["Send enquiry","પૂછપરછ મોકલો"], enquirySent:["Enquiry received. The factory can contact you.","પૂછપરછ મળી ગઈ. ફેક્ટરી તમારો સંપર્ક કરી શકે છે."], enquiryError:["Could not send. Check your phone and try later, or use WhatsApp.","મોકલી શક્યા નહીં. નંબર તપાસો અને પછી પ્રયાસ કરો અથવા WhatsApp વાપરો."],
+    directEnquiry:["Send enquiry to factory instead","ફેક્ટરીને સીધી પૂછપરછ મોકલો"], customerName:["Your name","તમારું નામ"], phoneNumber:["Phone number","મોબાઇલ નંબર"], notesLabel:["Notes (optional)","નોંધ (વૈકલ્પિક)"], enquiryPrivacy:["Your contact details will be sent to the factory for this enquiry. No payment or order is taken.","આ પૂછપરછ માટે તમારી સંપર્ક માહિતી ફેક્ટરીને મોકલાશે. અહીં ઓર્ડર કે પેમેન્ટ લેવાતું નથી."], sendEnquiry:["Send enquiry","પૂછપરછ મોકલો"], enquirySent:["Enquiry received. The factory can contact you.","પૂછપરછ મળી ગઈ. ફેક્ટરી તમારો સંપર્ક કરી શકે છે."], enquiryError:["Could not send. Check your phone and try later, or use WhatsApp.","મોકલી શક્યા નહીં. નંબર તપાસો અને પછી પ્રયાસ કરો અથવા WhatsApp વાપરો."],
 
     guideLabel:["Buying stone in Botad","બોટાદમાં પથ્થર ખરીદતાં પહેલાં"],
     guideMarble:["Marble for floors","ફ્લોર માટે માર્બલ"],
@@ -796,7 +802,16 @@ function filterCards() {
     const term=normalizeKey(field.value),cat=byId("filterCategory").value;
     const specs=filterSpec.map(([id,key])=>[key,byId(id).value]).filter(([,v])=>v);
     let hits=0;
-    const match=(row,parent)=>specs.every(([k,v])=>row[k]===v)&&(!term||[row.name_en,row.name_gu,parent.name_en,parent.name_gu,row.colour,spec(row.colour),row.finish,spec(row.finish),row.size,spec(row.size),row.thickness,spec(row.thickness)].some(v=>v&&normalizeKey(v).includes(term)));
+    const match=(row,parent)=>{
+        if(!specs.every(([k,v])=>row[k]===v))return false;
+        if(!term)return true;
+        const values=[row.name_en,row.name_gu,parent.name_en,parent.name_gu];
+        for(const [,key] of filterSpec){
+            const value=row[key];
+            if(value)values.push(value,specTerms.get(value));
+        }
+        return values.some(v=>v&&normalizeKey(v).includes(term));
+    };
     [...productsGrid.children].forEach((card,i)=>{
         const row=dynamicCategories[i];if(!row)return;
         const varieties=dynamicVarieties.filter(v=>String(v.category_id)===String(row.id));
@@ -804,7 +819,15 @@ function filterCards() {
         card.hidden=!!(cat&&String(row.id)!==cat)||!(matches.length||(!specs.length&&match(row,row)));
         if(!card.hidden)hits++;
         card.querySelectorAll(".variety-card").forEach(v=>v.hidden=(specs.length||term)?!matches.some(row=>cardKey(row)===v.id):false);
-        if(!card.hidden&&specs.length)card.open=true;
+        // Show matching varieties without collapsing cards the customer opened manually.
+        const expand=!card.hidden && matches.length>0 && (term || specs.length);
+        if(expand && !card.open){
+            card.dataset.filterOpened="true";
+            card.open=true;
+        } else if(!expand && card.dataset.filterOpened){
+            card.open=false;
+            delete card.dataset.filterOpened;
+        }
     });
     byId("results").textContent=!dynamicCategories.length?getText("noProducts"):hits?"":getText("none");
 }
@@ -899,7 +922,7 @@ productsGrid.addEventListener("click",async event=>{
             byId("lightbox").showModal();break;
         }
         case "share": {
-            const url=new URL(location.href);
+            const url=new URL(document.querySelector('link[rel="canonical"]').href);
             url.hash=card.id;
             try {
                 if(navigator.share) await navigator.share({title,url:url.href});
@@ -933,6 +956,10 @@ byId("requestQuote").onsubmit=event=>{
     event.preventDefault();
     calculate();
     if(!event.target.reportValidity())return;
+    if(!choice.selectedOptions[0])return;
+    if(lengthInput.valueAsNumber*widthInput.valueAsNumber*quantity.valueAsNumber>1e10){
+        byId("area").textContent=getText("measureLimit");return;
+    }
     const lines=[getText("price")+" — "+choice.selectedOptions[0].textContent,getText("qty")+": "+quantity.value];
     if(byId("area").textContent)lines.push(lengthInput.value+" × "+widthInput.value+" "+getText("feet"),byId("area").textContent);
     window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n")),"_blank","noopener,noreferrer");
@@ -943,11 +970,15 @@ byId("directEnquiry").onsubmit=async event=>{
     const selected=choice.selectedOptions[0];if(!selected)return;
     const button=byId("leadSubmit"),status=byId("leadStatus");
     if(button.disabled)return;
+    const customerName=byId("leadName").value.trim();
+    if(!customerName){
+        status.textContent=getText("invalidName");byId("leadName").focus();return;
+    }
     const phone=byId("leadPhone").value.trim();
     if(!/^\+?[0-9]{10,15}$/.test(phone.replace(/[ ()-]/g,''))){
         status.textContent=getText("invalidNumber");byId("leadPhone").focus();return;
     }
-    const data={action:"enquiry",customer_name:byId("leadName").value.trim(),phone,
+    const data={action:"enquiry",customer_name:customerName,phone,
         material:selected.textContent,quantity:quantity.valueAsNumber,
         length_ft:lengthInput.value?lengthInput.valueAsNumber:null,
         width_ft:widthInput.value?widthInput.valueAsNumber:null,
@@ -959,6 +990,10 @@ byId("directEnquiry").onsubmit=async event=>{
     const version=++leadVersion;
     try{
         const response=await fetch("/api/admin",{method:"POST",credentials:"omit",redirect:"error",headers:{"Content-Type":"application/json","X-SH-Admin":"1"},body:JSON.stringify(data)});
+        if(response.status===429){
+            if(version===leadVersion)status.textContent=getText("rateMessage");
+            return;
+        }
         const result=await response.json();if(!response.ok||!result.received)throw new Error();
         if(version!==leadVersion)return;
         const materialId=choice.value;
@@ -991,6 +1026,9 @@ function showSlide() {
 byId("prevSlide").onclick=()=>{slide--;showSlide();};
 byId("nextSlide").onclick=()=>{slide++;showSlide();};
 function updateLabels(){
+    for(const [selector,label] of [[".main-nav","menuLabel"],[".language-switch","chooseLanguage"],[".buy-guides","guideNav"],[".site-header .brand","businessHome"]]){
+        document.querySelector(selector)?.setAttribute("aria-label",getText(label));
+    }
     field.placeholder=getText("find");
     field.setAttribute("aria-label",field.placeholder);
     byId("prevSlide").setAttribute("aria-label",getText("previous"));

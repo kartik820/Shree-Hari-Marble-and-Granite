@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
-    <link rel="stylesheet" href="css/admin.css?v=business2">
+    <link rel="stylesheet" href="css/admin.css?v=20261228f">
 </head>
 <body>
 
@@ -131,17 +131,22 @@
             <form id="quotationForm">
                 <h2 id="quotationHeading" data-admin-text="Professional quotation">Professional quotation</h2>
                 <p data-admin-text="Enter confirmed prices. This is an estimate, not a tax invoice.">Enter confirmed prices. This is an estimate, not a tax invoice.</p>
-                <label for="quoteCustomer" data-admin-text="Customer name">Customer name</label><input id="quoteCustomer" maxlength="120" required>
+                <label for="quoteCustomer" data-admin-text="Customer name">Customer name</label><input id="quoteCustomer" pattern=".*\S.*" maxlength="120" required>
                 <label for="quotePhone" data-admin-text="Phone number">Phone number</label><input id="quotePhone" maxlength="20" type="tel">
-                <label for="quoteMaterial" data-admin-text="Material">Material</label><input id="quoteMaterial" maxlength="250" required>
+                <label for="quoteMaterial" data-admin-text="Material">Material</label><input id="quoteMaterial" pattern=".*\S.*" maxlength="250" required>
                 <label for="quoteArea" data-admin-text="Quantity / square feet">Quantity / square feet</label><input id="quoteArea" type="number" min="0.0001" max="10000000000" step="any" required>
                 <label for="quoteRate" data-admin-text="Rate per unit (INR)">Rate per unit (INR)</label><input id="quoteRate" type="number" min="0" max="10000000" step="0.01" required>
+                <p id="quoteMeasurements" class="message" role="status" hidden></p>
                 <label for="quoteTerms" data-admin-text="Notes / terms (optional)">Notes / terms (optional)</label><textarea id="quoteTerms" maxlength="600" rows="3"></textarea>
                 <p id="quoteTotal" class="message" role="status"></p>
                 <div class="form-actions"><button class="primary-btn" type="submit" data-admin-text="Print / Save PDF">Print / Save PDF</button><button id="cancelQuotation" class="secondary-btn" type="button" data-admin-text="Close">Close</button></div>
             </form>
         </dialog>
         <section id="printQuotation" hidden aria-labelledby="printTitle"></section>
+        <div id="refreshNotice" class="panel" hidden>
+            <p role="status" data-admin-text="Change saved. Refresh the product list before editing again.">Change saved. Refresh the product list before editing again.</p>
+            <button type="button" id="refreshProducts" class="secondary-btn" data-admin-text="Refresh product list">Refresh product list</button>
+        </div>
         <div class="dashboard-grid">
 
             <!-- CATEGORY MANAGEMENT -->
@@ -240,7 +245,7 @@
 </main>
 
 <script src="js/supabase.js?v=security3"></script>
-<script src="js/admin.js?v=business2"></script>
+<script src="js/admin.js?v=20261228f"></script>
 
 </body>
 </html>

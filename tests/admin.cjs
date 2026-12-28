@@ -34,9 +34,15 @@ async function fixture(query='',mfa=false) {
             assert.equal(el(prefix+'ClearExtras').checked,false);
             assert.equal(el(prefix+'ExtraCount').dataset.count,'1');
         }
-        ctx.openQuotation({quantity:2,length_ft:10,width_ft:12,area_sqft:240});
+        ctx.openQuotation({material:"Marble",quantity:2,length_ft:10,width_ft:12,area_sqft:240});
         assert.equal(el('quoteArea').value,240);
-        assert.match(el('quoteTerms').value,/10 × 12 ft .*Pieces: 2 .*240 sq ft/);
+        assert.match(el('quoteMeasurements').textContent,/10 × 12 ft .*Pieces: 2 .*240 sq ft/);
+        el('quoteArea').value='300';
+        assert.equal(ctx.quoteDetails(),'');
+        el('quoteArea').value='240';
+        assert.match(ctx.quoteDetails(),/240 sq ft/);
+        el('quoteMaterial').value='Granite';
+        assert.equal(ctx.quoteDetails(),'');
         el('quotationDialog').close();
         el('loginPassword').value='wrong';
         await el('loginForm').onsubmit(submit);
@@ -64,6 +70,18 @@ async function fixture(query='',mfa=false) {
         el('quotationForm').onsubmit({preventDefault(){},target:el('quotationForm')});
         assert(events.includes('print'));assert(el('printQuotation').innerHTML.includes('&lt;test&gt;'));assert(el('printQuotation').innerHTML.includes('600'));
         await el('logoutBtn').onclick();assert.equal(events.at(-1),'left');
+    }
+    {
+        const {ctx,el}=await fixture();
+        let requests=0;
+        ctx.refreshDashboard=async()=>{requests++;if(requests===1)throw new Error('offline')};
+        await ctx.refreshAfterChange();
+        assert(!el('refreshNotice').hidden);
+        await el('refreshProducts').onclick();
+        assert.equal(requests,2);assert(el('refreshNotice').hidden);
+        el('varietyId').value='old';
+        await ctx.removeProduct('variety','old');
+        assert.equal(el('varietyId').value,'');
     }
     const {el,events}=await fixture('?reset=email-code');
     el('emailCode').value='000000';await el('loginForm').onsubmit(submit);assert(el('newPasswordForm').hidden);

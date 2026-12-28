@@ -6,6 +6,10 @@ const $ = id => document.getElementById(id);
 
 let adminLanguage="en";try{if(localStorage.getItem("shAdminLanguage")==="gu")adminLanguage="gu"}catch{}
 const adminWords={
+    "Change saved. Refresh the product list before editing again.": "ફેરફાર સાચવાઈ ગયો છે. બીજો ફેરફાર કરતાં પહેલાં પ્રોડક્ટની યાદી ફરી લોડ કરો.",
+    "Refresh product list": "પ્રોડક્ટની યાદી ફરી લોડ કરો",
+    "Use the quotation form to print an estimate.": "અંદાજિત ભાવ છાપવા માટે ક્વોટેશન ફોર્મ વાપરો.",
+    "The material or quantity changed. Original measurements will be omitted.": "મટિરિયલ કે જથ્થો બદલાયો છે. જૂનું માપ ક્વોટેશનમાં છપાશે નહીં.",
     "View website ↗": "વેબસાઇટ જુઓ",
     "Logout": "લોગઆઉટ",
     "CATALOGUE ADMIN": "કેટલોગ એડમિન",
@@ -157,6 +161,7 @@ function applyAdminLanguage(){
     document.querySelectorAll(".record-actions button").forEach(b=>{b.textContent=tr(b.textContent)});
     $("adminLanguage").textContent=adminLanguage==="gu"?"English":"ગુજરાતી";
     $("adminLanguage").lang=adminLanguage==="gu"?"en":"gu";
+    document.body.setAttribute?.("data-print-hint",tr("Use the quotation form to print an estimate."));
     document.title=tr("Admin Dashboard")+" | Shree Hari Marble and Granite";
     if (window.adminCategories) renderCategories(window.adminCategories);
     if (window.adminVarieties) renderVarieties(window.adminVarieties);
@@ -363,10 +368,49 @@ async function refreshDashboard() {
 
 
 // Keep a pending file upload bound to the record that was submitted.
-let savingProduct=false;
+let savingProduct=false, staleProducts=false;
 function lockProductEditor(value) {
     savingProduct=value;
-    document.querySelector(".dashboard-grid").inert=value;
+    document.querySelector(".dashboard-grid").inert=value || staleProducts;
+}
+function resetProduct(prefix){
+    $(prefix+"Form").reset();
+    $(prefix+"Id").value="";
+    $(prefix+"Message").textContent="";
+    extraCount(prefix);
+}
+// A failed refresh must not invite resubmission of a change that was already saved.
+async function refreshAfterChange(){
+    const retry=$("refreshProducts");
+    retry.disabled=true;
+    try {
+        await refreshDashboard();
+        staleProducts=false;
+    } catch {
+        staleProducts=true;
+    } finally {
+        $("refreshNotice").hidden=!staleProducts;
+        retry.disabled=false;
+        if(staleProducts)retry.focus();
+    }
+}
+$("refreshProducts").onclick=async()=>{
+    if(savingProduct||!staleProducts)return;
+    lockProductEditor(true);
+    try { await refreshAfterChange(); }
+    finally { lockProductEditor(false); }
+};
+async function removeProduct(prefix,id){
+    lockProductEditor(true);
+    try {
+        const table=prefix==="category"?"categories":"varieties";
+        await api("delete",{table,id});
+        if($(prefix+"Id").value===id)resetProduct(prefix);
+        if(prefix==="category" && window.adminVarieties?.some(row=>
+            String(row.id)===$("varietyId").value && String(row.category_id)===id
+        ))resetProduct("variety");
+        await refreshAfterChange();
+    } finally { lockProductEditor(false); }
 }
 
 // CATEGORY FORM
@@ -377,7 +421,7 @@ $("categoryForm").addEventListener("submit", async event => {
     const id = $("categoryId").value;
     const existing = window.adminCategories?.find(item => String(item.id) === id);
 
-    if(savingProduct) return;
+    if(savingProduct || staleProducts) return;
     lockProductEditor(true);
     try {
         validateName("category");
@@ -404,11 +448,9 @@ $("categoryForm").addEventListener("submit", async event => {
         };
 
         await api(id ? "update" : "insert", {table:"categories",id,record});
-        $("categoryForm").reset();
-        $("categoryId").value = ""; extraCount("category");
+        resetProduct("category");
         message("categoryMessage", "Category saved successfully.");
-
-        await refreshDashboard();
+        await refreshAfterChange();
 
     } catch (error) {
         message("categoryMessage", formMessage(error), true);
@@ -416,8 +458,7 @@ $("categoryForm").addEventListener("submit", async event => {
 });
 
 $("resetCategory").addEventListener("click", () => {
-    $("categoryForm").reset();
-    $("categoryId").value = ""; extraCount("category");
+    resetProduct("category");
 });
 
 
@@ -429,7 +470,7 @@ $("varietyForm").addEventListener("submit", async event => {
     const id = $("varietyId").value;
     const existing = window.adminVarieties?.find(item => String(item.id) === id);
 
-    if(savingProduct) return;
+    if(savingProduct || staleProducts) return;
     lockProductEditor(true);
     try {
         validateName("variety");
@@ -454,11 +495,9 @@ $("varietyForm").addEventListener("submit", async event => {
         };
 
         await api(id ? "update" : "insert", {table:"varieties",id,record});
-        $("varietyForm").reset();
-        $("varietyId").value = ""; extraCount("variety");
+        resetProduct("variety");
         message("varietyMessage", "Variety saved successfully.");
-
-        await refreshDashboard();
+        await refreshAfterChange();
 
     } catch (error) {
         message("varietyMessage", formMessage(error), true);
@@ -466,8 +505,7 @@ $("varietyForm").addEventListener("submit", async event => {
 });
 
 $("resetVariety").addEventListener("click", () => {
-    $("varietyForm").reset();
-    $("varietyId").value = ""; extraCount("variety");
+    resetProduct("variety");
 });
 
 
@@ -475,7 +513,7 @@ $("resetVariety").addEventListener("click", () => {
 
 document.addEventListener("click", async event => {
     const button = event.target;
-    if(savingProduct)return;
+    if(savingProduct || staleProducts)return;
 
     try {
         if (button.dataset.editCategory) {
@@ -498,8 +536,7 @@ document.addEventListener("click", async event => {
         if (button.dataset.deleteCategory) {
             if (!confirm(tr("Delete this category and all its varieties?"))) return;
 
-            await api("delete",{table:"categories",id:button.dataset.deleteCategory});
-            await refreshDashboard();
+            await removeProduct("category",button.dataset.deleteCategory);
         }
 
         if (button.dataset.editVariety) {
@@ -527,8 +564,7 @@ document.addEventListener("click", async event => {
         if (button.dataset.deleteVariety) {
             if (!confirm(tr("Delete this variety?"))) return;
 
-            await api("delete",{table:"varieties",id:button.dataset.deleteVariety});
-            await refreshDashboard();
+            await removeProduct("variety",button.dataset.deleteVariety);
         }
 
     } catch (error) {
@@ -754,8 +790,19 @@ async function startAdmin() {
 // Business tools are behind the same authenticated admin API. No contact info in localStorage.
 let enquiryRows=[], enquiryLoaded=false, enquiryRevision=0;
 let enquiryPage=0, enquiryMore=false, enquirySearch={query:"",status:""};
+let quoteSource=null;
+function quoteDetails(){
+    const target=$("quoteMeasurements");
+    target.hidden=!quoteSource;
+    const same=quoteSource && $("quoteMaterial").value.trim()===quoteSource.material &&
+        Number($("quoteArea").value)===Number(quoteSource.area_sqft??quoteSource.quantity);
+    const details=same ? tr("Measurements")+": "+measurements(quoteSource) : "";
+    target.textContent=details || (quoteSource ? tr("The material or quantity changed. Original measurements will be omitted.") : "");
+    return details;
+}
 function quoteTotal(){
-    const n=Number($("quoteArea").value),r=Number($("quoteRate").value);
+    quoteDetails();
+    const n=Number($("quoteArea").value),r=$("quoteRate").value===""?NaN:Number($("quoteRate").value);
     $("quoteTotal").textContent=Number.isFinite(n*r)&&n>0&&r>=0?tr("Estimated total")+": "+money(n*r):"";
 }
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
@@ -763,23 +810,30 @@ function openQuotation(row){
     $("quotationForm").reset();
     $("quoteCustomer").value=row?.customer_name||"";$("quotePhone").value=row?.phone||"";
     $("quoteMaterial").value=row?.material||"";$("quoteArea").value=row?.area_sqft??row?.quantity??"";
-    if(row?.quantity) $("quoteTerms").value=tr("Measurements")+": "+measurements(row);
+    quoteSource=row?.quantity ? {material:row.material,length_ft:row.length_ft,width_ft:row.width_ft,area_sqft:row.area_sqft,quantity:row.quantity} : null;
     quoteTotal();$("quotationDialog").showModal();
 }
 $("newQuote").onclick=()=>openQuotation();
 $("cancelQuotation").onclick=()=>$("quotationDialog").close();
+$("quotationDialog").addEventListener("close",()=>{
+    if($("quotationDialog").open)return;
+    quoteSource=null;
+    $("quotationForm").reset();
+    $("quoteMeasurements").textContent="";
+    $("quoteTotal").textContent="";
+});
 $("quotationForm").oninput=quoteTotal;
 $("quotationForm").onsubmit=event=>{
     event.preventDefault();if(!event.target.reportValidity()||dashboardSection.hidden)return;
     const qty=Number($("quoteArea").value),rate=Number($("quoteRate").value);
-    if(!Number.isFinite(qty*rate)||qty<=0||rate<0)return;
+    if(!Number.isFinite(qty*rate)||qty<=0||rate<0||!$("quoteCustomer").value.trim()||!$("quoteMaterial").value.trim())return;
     const val=id=>escapeHTML($(id).value.trim());
     $("printQuotation").innerHTML=`
       <div class="quote-letterhead"><img src="images/logo-display.webp" width="60" alt=""><div><h1>Shree Hari Marble and Granite</h1><p>Turkha Road, Botad, Gujarat · +91 99248 89521</p></div></div>
-      <h2 id="printTitle">${escapeHTML(tr("Quotation"))}</h2><p>${escapeHTML(new Date().toLocaleDateString("en-IN"))}</p>
+      <h2 id="printTitle">${escapeHTML(tr("Quotation"))}</h2><p>${escapeHTML(new Date().toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}))}</p>
       <p><strong>${escapeHTML(tr("Customer name"))}:</strong> ${val("quoteCustomer")} · ${val("quotePhone")}</p>
       <table><thead><tr><th>${escapeHTML(tr("Material"))}</th><th>${escapeHTML(tr("Quantity / square feet"))}</th><th>${escapeHTML(tr("Rate per unit (INR)"))}</th><th>${escapeHTML(tr("Estimated total"))}</th></tr></thead><tbody><tr><td>${val("quoteMaterial")}</td><td>${qty}</td><td>${money(rate)}</td><td>${money(qty*rate)}</td></tr></tbody></table>
-      <h2>${escapeHTML(tr("Estimated total"))}: ${money(qty*rate)}</h2><p class="quote-terms">${val("quoteTerms")}</p><p>${escapeHTML(tr("This is an estimate, not a tax invoice. Confirm availability and final terms with the factory."))}</p>`;
+      <h2>${escapeHTML(tr("Estimated total"))}: ${money(qty*rate)}</h2><p class="quote-terms">${escapeHTML([quoteDetails(),$("quoteTerms").value.trim()].filter(Boolean).join("\n"))}</p><p>${escapeHTML(tr("This is an estimate, not a tax invoice. Confirm availability and final terms with the factory."))}</p>`;
     $("quotationDialog").close();
     document.body.classList.add("printing-quotation");$("printQuotation").hidden=false;
     window.print();

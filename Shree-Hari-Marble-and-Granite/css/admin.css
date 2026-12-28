@@ -313,6 +313,10 @@ body:has(#quotationDialog[open]){overflow:hidden}
 @media(max-width:540px){.enquiry-record{grid-template-columns:1fr}.business-panel .form-actions{flex-wrap:wrap}}
 @media screen{#printQuotation{display:none!important}}
 @media print{
+ body:not(.printing-quotation)>header,body:not(.printing-quotation) .admin-container{display:none!important}
+ body:not(.printing-quotation)::before{content:"Shree Hari · " attr(data-print-hint)}
+ #printQuotation{overflow-wrap:anywhere}
+ #printQuotation table{table-layout:fixed}
  body.printing-quotation{background:white;color:black;font:12pt Arial,sans-serif}
  body.printing-quotation>header,body.printing-quotation #loginSection,body.printing-quotation #dashboardSection> :not(#printQuotation){display:none!important}
  body.printing-quotation .admin-container{width:100%;margin:0}
