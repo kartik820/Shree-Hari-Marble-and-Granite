@@ -64,7 +64,22 @@ async function writeOptimizedImages() {
     await sharp('images/logo.png').resize({width:192, withoutEnlargement:true})
         .webp({quality:90, effort:6}).toFile(path.join('dist','images','logo-display.webp'));
 }
-Promise.all([writeIcons(), writeOptimizedImages()]).catch(error => {
+// Present the existing catalogue textures with a tight, consistent 4:3 framing.
+// Only generated browser assets are cropped; original source photos remain untouched.
+async function frameCataloguePhotos() {
+    const names = ['all-granite.webp','artificial-marble.webp','chirai-polish.webp',
+        'granite.webp','green-marble.webp','kota-stone.webp','marble.webp','rajsaman-marble.webp'];
+    for (const name of names) {
+        const input = sharp(path.join('images', name));
+        const { width, height } = await input.metadata();
+        const framedWidth = Math.floor(width * 0.92);
+        const framedHeight = Math.floor(height * 0.92);
+        await input.extract({ left: 0, top: 0, width: framedWidth, height: framedHeight })
+            .webp({ quality: 91, effort: 6 })
+            .toFile(path.join('dist', 'images', name));
+    }
+}
+Promise.all([writeIcons(), writeOptimizedImages(), frameCataloguePhotos()]).catch(error => {
     console.error('Image build failed:', error.message);
     process.exitCode = 1;
 });
