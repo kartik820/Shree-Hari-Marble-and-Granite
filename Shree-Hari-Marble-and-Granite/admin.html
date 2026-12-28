@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
-    <link rel="stylesheet" href="css/admin.css?v=20261228-luxury">
+    <link rel="stylesheet" href="css/admin.css?v=security3">
 </head>
 <body>
 
@@ -79,21 +79,7 @@
     <!-- DASHBOARD -->
     <section id="dashboardSection" hidden>
 
-        <div class="welcome-row">
-            <div>
-                <h1>Dashboard</h1>
-                <p>Manage your public product catalogue.</p>
-            </div>
-            <span class="admin-status">Authorized Admin</span>
-        </div>
-
-        <nav class="dashboard-nav" aria-label="Dashboard sections">
-            <a href="#categoryManagement">Categories</a>
-            <a href="#varietyManagement">Varieties</a>
-            <a href="#accountSecurity">Account security</a>
-        </nav>
-
-        <section class="panel security-panel" id="accountSecurity" aria-label="Account security">
+        <section class="panel" aria-label="Account security">
             <h2>Two-step verification</h2>
             <p id="securityStatus" role="status"></p>
             <button type="button" class="secondary-btn" id="enroll" hidden>Set up authenticator</button>
@@ -106,10 +92,18 @@
                 <button type="button" class="secondary-btn" id="cancelSetup">Cancel</button>
             </form>
         </section>
+        <div class="welcome-row">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Manage your public product catalogue.</p>
+            </div>
+            <span class="admin-status">Authorized Admin</span>
+        </div>
+
         <div class="dashboard-grid">
 
             <!-- CATEGORY MANAGEMENT -->
-            <section class="panel" id="categoryManagement">
+            <section class="panel">
                 <h2>Product Categories</h2>
 
                 <form id="categoryForm">
@@ -142,7 +136,7 @@
             </section>
 
             <!-- VARIETY MANAGEMENT -->
-            <section class="panel" id="varietyManagement">
+            <section class="panel">
                 <h2>Product Varieties</h2>
 
                 <form id="varietyForm">
