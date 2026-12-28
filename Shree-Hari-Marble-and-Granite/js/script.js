@@ -128,7 +128,7 @@ const translations = {
         allVarieties: "બધી ઉપલબ્ધ વેરાયટી",
         blackWhitePremium: "કાળો, સફેદ અને પ્રીમિયમ રંગો",
         allSizes: "બધી સાઇઝ",
-        above16mm: "16 mm થી વધુ",
+        above16mm: "16 મિમીથી વધુ",
         availableSizes: "બધી ઉપલબ્ધ સાઇઝ",
         availableThickness: "બધી ઉપલબ્ધ જાડાઈ",
         contactForSize: "ઉપલબ્ધ સાઇઝ માટે અમારો સંપર્ક કરો.",
@@ -293,16 +293,25 @@ function getStorageImageURL(path) {
 
 // IMAGE FALLBACK
 
+function catalogueSources(src, className) {
+    const base = src.replace(/\.webp$/, "");
+    const sizes = className === "variety-image" ? "88px" : "(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px";
+    const set = [200,400,660,840].map(w => base+"-"+w+".webp "+w+"w");
+    set.push(src+" 1104w");
+    return 'srcset="'+escapeHTML(set.join(", "))+'" sizes="'+sizes+'"';
+}
+
 function imageHTML(storagePath, fallbackPath, altText, className) {
     const storageURL = getStorageImageURL(storagePath);
     const imageURL = storageURL || fallbackPath;
 
     if (!imageURL) return "";
+    const responsive = storageURL ? "" : catalogueSources(imageURL, className);
 
     return `
         <div class="${className}">
             <img
-                src="${escapeHTML(imageURL)}"
+                src="${escapeHTML(imageURL)}" ${responsive}
                 data-fallback="${escapeHTML(fallbackPath || "")}"
                 alt="${escapeHTML(altText)}"
                 width="1200" height="900"
@@ -331,6 +340,11 @@ document.addEventListener("error", event => {
 
     if (!(image instanceof HTMLImageElement)) return;
 
+    if (image.hasAttribute("srcset") && image.closest(".product-image,.variety-image")) {
+        image.removeAttribute("srcset");
+        image.removeAttribute("sizes");
+        return;
+    }
     const fallback = image.dataset.fallback;
 
     if (fallback && image.src !== new URL(fallback, document.baseURI).href) {
@@ -551,36 +565,61 @@ function renderDynamicProducts() {
 
 // LOAD DATABASE CATALOGUE
 
+// Public fallback mirrors the catalogue included in the no-script HTML.
+const savedVarieties = [
+    {
+        "id": "46d89b56-09d0-49ba-b1b6-a26f0eef8def",
+        "category_id": "granite",
+        "name_en": "Granite Collection",
+        "name_gu": "ગ્રેનાઇટ કલેક્શન",
+        "colour": "Black, White & Premium Colours",
+        "size": "All Sizes",
+        "thickness": "Above 16 mm"
+    },
+    {
+        "id": "845bc82d-9028-4ea0-b78b-16c1cd32e627",
+        "category_id": "marble",
+        "name_en": "Rajsaman Marble",
+        "name_gu": "રાજસમન માર્બલ",
+        "colour": "White",
+        "thickness": "16 mm"
+    },
+    {
+        "id": "c6b2229b-1027-46be-8b61-de8f7ee9298e",
+        "category_id": "kota-stone",
+        "name_en": "Chirai Polish",
+        "name_gu": "ચિરાઈ પોલિશ",
+        "size": "All Available Sizes",
+        "thickness": "All Available Thicknesses",
+        "finish": "Polished"
+    }
+];
 async function loadPublicCatalogue() {
-    if (!productsGrid) {
-        return;
-    }
-
+    if (!productsGrid) return;
+    const retry=byId("retryCatalogue");
+    retry.disabled=true;
     try {
-        const response = await fetch("/api/admin", {credentials:"omit",redirect:"error"});
-        if (!response.ok) return;
-        const {categories,varieties} = await response.json();
-        if (!Array.isArray(categories) || !Array.isArray(varieties)) return;
-        dynamicCategories = categories.filter(
-            item => item.is_active !== false
-        );
-
-        dynamicVarieties = varieties.filter(
-            item => item.is_active !== false
-        );
-
-        catalogueLoaded = true;
-        renderDynamicProducts();
-        revealLink();
-
-
+        const opts={credentials:"omit",redirect:"error",cache:"no-store"};
+        if(typeof AbortSignal!=="undefined" && AbortSignal.timeout) opts.signal=AbortSignal.timeout(12000);
+        const response=await fetch("/api/admin",opts);
+        if(!response.ok) throw new Error("Catalogue unavailable");
+        const {categories,varieties}=await response.json();
+        if(!Array.isArray(categories)||!Array.isArray(varieties)) throw new Error("Incomplete catalogue");
+        dynamicCategories=categories.filter(c=>c.is_active!==false);
+        const ids=new Set(dynamicCategories.map(c=>String(c.id)));
+        dynamicVarieties=varieties.filter(v=>v.is_active!==false && ids.has(String(v.category_id)));
+        byId("catalogueNotice").hidden=true;
     } catch {
-
-        // Keep the original HTML catalogue visible if Supabase is unavailable.
-        // Do not replace it with an incomplete database-rendered catalogue.
-    }
+        byId("catalogueNotice").hidden=false;
+        if(!catalogueLoaded){
+            dynamicCategories=categoryConfig.map(c=>({...c,id:c.slug}));
+            dynamicVarieties=savedVarieties;
+        }
+    } finally {retry.disabled=false;}
+    catalogueLoaded=true;
+    renderDynamicProducts();
+    revealLink();
 }
-
 
 // LANGUAGE SWITCHING
 
@@ -667,6 +706,12 @@ window.addEventListener("load", updateActiveNavigation);
 
 // Display strings shared by catalogue tools and static sections.
 const labels = {
+    offlineNotice:["Showing a saved catalogue. Please confirm details with the factory.","સાચવેલો કેટલોગ દેખાય છે. તાજી માહિતી માટે ફેક્ટરીનો સંપર્ક કરો."],
+    reloadCatalogue:["Try again","ફરી પ્રયાસ કરો"],
+    checkFactory:["Ask the factory","ફેક્ટરીને પૂછો"],
+    productLabel:["Product","પ્રોડક્ટ"],
+    measureLimit:["Check your measurements. Total area exceeds the limit.","માપ તપાસો. કુલ ક્ષેત્રફળ મર્યાદા કરતાં વધુ છે."],
+    invalidNumber:["Enter a phone number with 10 to 15 digits.","10 થી 15 અંકનો ફોન નંબર લખો."],
     filters:["Advanced filters","વિગતવાર ફિલ્ટર"], all:["All","બધા"], clearFilters:["Clear filters","ફિલ્ટર સાફ કરો"],
     compare:["Compare products","પ્રોડક્ટની સરખામણી"], compareAdd:["Compare","સરખાવો"], compareRemove:["Selected","પસંદ કરેલ"], clearSelection:["Clear selection","પસંદગી સાફ કરો"], compareLimit:["Select up to 3 products.","વધુમાં વધુ 3 પ્રોડક્ટ પસંદ કરો."], compareSelected:["selected","પસંદ કરેલ"],
     directEnquiry:["Send enquiry to factory instead","ફેક્ટરીને સીધી પૂછપરછ મોકલો"], customerName:["Your name","તમારું નામ"], phoneNumber:["Phone number","મોબાઇલ નંબર"], notesLabel:["Notes (optional)","નોંધ (વૈકલ્પિક)"], enquiryPrivacy:["Your contact details will be sent to the factory for this enquiry. No payment or order is taken.","આ પૂછપરછ માટે તમારી સંપર્ક માહિતી ફેક્ટરીને મોકલાશે. અહીં ઓર્ડર કે પેમેન્ટ લેવાતું નથી."], privacyPolicy:["Privacy notice","ગોપનીયતા"], sendEnquiry:["Send enquiry","પૂછપરછ મોકલો"], enquirySent:["Enquiry received. The factory can contact you.","પૂછપરછ મળી ગઈ. ફેક્ટરી તમારો સંપર્ક કરી શકે છે."], enquiryError:["Could not send. Check your phone and try later, or use WhatsApp.","મોકલી શક્યા નહીં. નંબર તપાસો અને પછી પ્રયાસ કરો અથવા WhatsApp વાપરો."],
@@ -772,7 +817,32 @@ byId("compareOpen").onclick=()=>{
     const rows=[...selectedCompare].map(rowFor).filter(Boolean);
     if(rows.length<2)return;
     const table=byId("comparisonTable");
-    table.innerHTML='<thead><tr><th scope="col">'+escapeHTML(getText("material"))+'</th>'+rows.map(r=>'<th scope="col">'+escapeHTML(displayName(r))+'</th>').join("")+'</tr></thead><tbody>'+filterSpec.map(([,k])=>'<tr><th scope="row">'+escapeHTML(getText(k))+'</th>'+rows.map(r=>'<td>'+escapeHTML(spec(r[k])||"—")+'</td>').join("")+'</tr>').join("")+'</tbody>';
+    const groups=rows.map(row=>row.category_id ? [row] :
+        dynamicVarieties.filter(v=>String(v.category_id)===String(row.id)));
+    const heading=text=>'<th scope="col">'+escapeHTML(text)+'</th>';
+    const cells=(label,values)=>'<tr><th scope="row">'+escapeHTML(label)+'</th>'+
+        values.map(v=>'<td>'+escapeHTML(v||getText("checkFactory"))+'</td>').join("")+'</tr>';
+    let body="";
+    if(rows.some(r=>!r.category_id)){
+        body+=cells(getText("availableVarieties"),groups.map(group=>group.map(displayName).join(", ")));
+        const descriptions=rows.map(r=>{
+            const fallback=categoryConfig.find(c=>c.slug===r.slug);
+            return translatedValue(r.description_en,r.description_gu)||
+                translatedValue(fallback?.description_en,fallback?.description_gu);
+        });
+        if(descriptions.some(Boolean)) body+=cells(getText("description"),descriptions);
+    }
+    for (const [,key] of filterSpec) {
+        const values=groups.map(group=>group.map(v=>{
+            const value=spec(v[key]);
+            if (group.length<=1) return value;
+            return displayName(v)+" · "+(value||getText("checkFactory"));
+        }).filter(Boolean).join("\n"));
+        if (values.some(Boolean)) body+=cells(getText(key),values);
+    }
+    if(!body) body=cells(getText("description"),rows.map(r=>translatedValue(r.description_en,r.description_gu)));
+    table.innerHTML='<thead><tr>'+heading(getText("productLabel"))+
+        rows.map(r=>heading(displayName(r))).join("")+'</tr></thead><tbody>'+body+'</tbody>';
     byId("compareDialog").showModal();
 };
 function revealLink() {
@@ -796,7 +866,13 @@ function displayPhoto(){
 }
 byId("photoPrev").onclick=()=>{photoIndex=(photoIndex+photoList.length-1)%photoList.length;displayPhoto()};
 byId("photoNext").onclick=()=>{photoIndex=(photoIndex+1)%photoList.length;displayPhoto()};
+let leadVersion=0;
+function clearLeadStatus(){
+    leadVersion++;
+    byId("leadStatus").textContent="";
+}
 function openQuote(id) {
+    clearLeadStatus();
     if (id) choice.value=id;
     calculate();
     byId("estimate").showModal();
@@ -817,7 +893,7 @@ productsGrid.addEventListener("click",async event=>{
         }
         case "photo": {
             const photo=card.querySelector(":scope > summary img");
-            photoList=[...new Set([photo?.currentSrc||photo?.src,...morePhotos(rowFor(card.id))].filter(Boolean))];
+            photoList=[...new Set([photo?.src||photo?.currentSrc,...morePhotos(rowFor(card.id))].filter(Boolean))];
             if(!photoList.length)return;
             photoIndex=0;photoTitle=title;displayPhoto();
             byId("lightbox").showModal();break;
@@ -851,7 +927,8 @@ function calculate() {
     byId("area").textContent=area>0 && [lengthInput,widthInput,quantity].every(e=>e.validity.valid)
         ? area.toLocaleString("en-IN",{maximumFractionDigits:4})+" "+getText("areaUnit") : "";
 }
-byId("requestQuote").oninput=calculate;
+byId("requestQuote").oninput=()=>{clearLeadStatus();calculate();};
+byId("directEnquiry").oninput=clearLeadStatus;
 byId("requestQuote").onsubmit=event=>{
     event.preventDefault();
     calculate();
@@ -864,14 +941,32 @@ byId("directEnquiry").onsubmit=async event=>{
     event.preventDefault();calculate();
     if(!event.target.reportValidity()||!byId("requestQuote").reportValidity())return;
     const selected=choice.selectedOptions[0];if(!selected)return;
-    const button=byId("leadSubmit"),status=byId("leadStatus");button.disabled=true;status.textContent="";
-    const area=lengthInput.valueAsNumber*widthInput.valueAsNumber*quantity.valueAsNumber;
-    const data={action:"enquiry",customer_name:byId("leadName").value.trim(),phone:byId("leadPhone").value.trim(),material:selected.textContent,area_sqft:Number.isFinite(area)&&area>0?Math.round(area*10000)/10000:null,notes:byId("leadNotes").value.trim()};
+    const button=byId("leadSubmit"),status=byId("leadStatus");
+    if(button.disabled)return;
+    const phone=byId("leadPhone").value.trim();
+    if(!/^\+?[0-9]{10,15}$/.test(phone.replace(/[ ()-]/g,''))){
+        status.textContent=getText("invalidNumber");byId("leadPhone").focus();return;
+    }
+    const data={action:"enquiry",customer_name:byId("leadName").value.trim(),phone,
+        material:selected.textContent,quantity:quantity.valueAsNumber,
+        length_ft:lengthInput.value?lengthInput.valueAsNumber:null,
+        width_ft:widthInput.value?widthInput.valueAsNumber:null,
+        notes:byId("leadNotes").value.trim()};
+    if (data.length_ft*data.width_ft*data.quantity>1e10) {
+        status.textContent=getText("measureLimit");return;
+    }
+    button.disabled=true;status.textContent="";
+    const version=++leadVersion;
     try{
         const response=await fetch("/api/admin",{method:"POST",credentials:"omit",redirect:"error",headers:{"Content-Type":"application/json","X-SH-Admin":"1"},body:JSON.stringify(data)});
         const result=await response.json();if(!response.ok||!result.received)throw new Error();
-        event.target.reset();status.textContent=getText("enquirySent");
-    }catch{status.textContent=getText("enquiryError");}finally{button.disabled=false;}
+        if(version!==leadVersion)return;
+        const materialId=choice.value;
+        event.target.reset();byId("requestQuote").reset();
+        choice.value=materialId;calculate();
+        status.textContent=getText("enquirySent");
+    }catch{if(version===leadVersion)status.textContent=getText("enquiryError");}
+    finally{button.disabled=false;}
 };
 const mapBox=document.querySelector(".map");
 mapBox.ontoggle=()=>{
@@ -916,4 +1011,5 @@ window.addEventListener("afterprint",()=>{
     printState=null;
 });
 setLanguage(currentLanguage);
+byId("retryCatalogue").onclick=()=>loadPublicCatalogue().then(showSlide);
 loadPublicCatalogue().then(showSlide);

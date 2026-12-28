@@ -322,3 +322,14 @@ body:has(#quotationDialog[open]){overflow:hidden}
  #printQuotation :is(th,td){border:1px solid #777;padding:8px;text-align:left;overflow-wrap:anywhere}
  .quote-terms{white-space:pre-wrap;overflow-wrap:anywhere}
 }
+
+#enquirySearch{display:grid;grid-template-columns:minmax(180px,2fr) minmax(150px,1fr) auto auto;align-items:end;gap:12px;margin:6px 0 14px}
+#enquirySearch label{display:grid;gap:5px;min-width:0}
+#enquirySearch :is(input,select,button),#newQuote,#enquiryPages button,#adminLanguage{min-height:44px}
+#enquiryPages:not([hidden]){display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+#enquiryPages button:disabled,#enquirySearch button:disabled{opacity:.55;cursor:default}
+#enquiriesList[inert]{opacity:.65}
+#enquirySearch input,#enquirySearch select{min-width:0}
+#adminLanguage:focus-visible,#enquirySearch button:focus-visible,#enquiryPages button:focus-visible{outline:3px solid #90682d;outline-offset:3px}
+@media(max-width:860px){#enquirySearch{grid-template-columns:minmax(0,1fr) auto}#enquirySearch label{grid-column:1/-1}}
+@media(max-width:440px){#enquirySearch button,#enquiryPages button{padding-inline:10px}.panel{padding:18px}}

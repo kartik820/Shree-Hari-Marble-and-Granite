@@ -8,6 +8,7 @@ const origin='https://shreeharimarbleandgranite.vercel.app';
 const makeToken=(aal='aal1',method='password')=>'test.'+Buffer.from(JSON.stringify({aal,amr:[{method,timestamp:Date.now()/1000}]})).toString('base64url')+'.test';
 const token=makeToken();
 let isAdmin=true,factors=[],calls=0, logoutMode='ok',refreshes=0;
+let latestEnquiry, latestSearch;
 const logs=[];
 const originalLog=console.info;
 console.info=line=>logs.push(line);
@@ -28,6 +29,15 @@ global.fetch=async (url,opt)=>{
     if(url.endsWith('/verify'))return json({access_token:makeToken('aal2'),refresh_token:'mock-refresh'});
     if(url.includes('/admin_users?'))return json(isAdmin?[{user_id:id}]:[]);
     if(url.includes('/storage/')){assert.equal((await sharp(opt.body).metadata()).format,'webp');return json({})}
+    if(url.endsWith('/rest/v1/customer_enquiries')&&opt.method==='POST'){
+        latestEnquiry=JSON.parse(opt.body);
+        return new Response(null,{status:201});
+    }
+    if(url.endsWith('/rest/v1/rpc/search_customer_enquiries')){
+        assert.equal(opt.method,'POST');
+        latestSearch=JSON.parse(opt.body);
+        return json(Array.from({length:21},(_,i)=>({id:i})));
+    }
     if(url.includes('/rest/'))return json([{id}]);
     return json({});
 };
@@ -61,11 +71,34 @@ async function run(body,changes={}){
     assert.equal((await run({...write,record:{...write.record,additional_images:Array(5).fill(photo)}})).status,400);
     const enquiry={action:'enquiry',customer_name:'Synthetic test',phone:'9999990000',material:'Stone',area_sqft:20,notes:''};
     assert.equal((await run(enquiry,{cookies:{}})).status,200);
+    assert.equal(latestEnquiry.area_sqft,20);
+    assert.equal((await run({...enquiry,quantity:3},{cookies:{}})).status,200);
+    assert.equal(latestEnquiry.quantity,3);
+    assert.equal(latestEnquiry.area_sqft,null);
+    const measured={...enquiry,quantity:2,length_ft:10,width_ft:12};
+    assert.equal((await run(measured,{cookies:{}})).status,200);
+    assert.equal(latestEnquiry.area_sqft,240);
+    assert.equal(latestEnquiry.length_ft,10);
+    assert.equal(latestEnquiry.width_ft,12);
+    const secondClient={cookies:{},headers:{origin,'content-type':'application/json','x-sh-admin':'1','x-vercel-forwarded-for':'192.0.2.50'}};
+    for(const changes of [{quantity:1.5},{length_ft:null},{width_ft:0},{width_ft:0.01234}]){
+        assert.equal((await run({...measured,...changes},secondClient)).status,400);
+    }
     assert.equal((await run({...enquiry,status:'closed'},{cookies:{}})).status,400);
     assert.equal((await run({...enquiry,phone:'bad'},{cookies:{}})).status,400);
     assert.equal((await run({action:'enquiryList'},{cookies:{}})).status,401);
     isAdmin=false;assert.equal((await run({action:'enquiryList'})).status,403);isAdmin=true;
     assert.equal((await run({action:'enquiryList'})).status,200);
+    assert.deepEqual(latestSearch,{page_index:0,search_term:'',status_filter:''});
+    const lookup={action:'enquiryList',query:'  Stone  ',page:10,status:'contacted'};
+    const result=await run(lookup);
+    assert.equal(result.body.rows.length,20);
+    assert.equal(result.body.hasMore,true);
+    assert.deepEqual(latestSearch,{page_index:10,search_term:'Stone',status_filter:'contacted'});
+    for(const changes of [{page:-1},{status:'bad'},{query:'x'.repeat(101)}]){
+        assert.equal((await run({...lookup,...changes})).status,400);
+    }
+    console.log('PASS legacy, measured and quantity-only enquiries, validation, search and pagination');
     assert.equal((await run({action:'enquiryStatus',id,status:'contacted'})).status,200);
     assert.equal((await run({action:'enquiryStatus',id,status:'bad'})).status,400);
     assert.equal((await run({action:'enquiryDelete',id})).status,200);

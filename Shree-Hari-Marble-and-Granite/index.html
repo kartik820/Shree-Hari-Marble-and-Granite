@@ -39,7 +39,7 @@
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=business1">
+    <link rel="stylesheet" href="css/style.css?v=business2">
     <link rel="stylesheet" href="css/guides.css">
 
     <script type="application/ld+json">
@@ -195,6 +195,10 @@
                     </p>
                 </div>
 
+                <div id="catalogueNotice" hidden>
+                    <p role="status" data-i18n="offlineNotice">Showing a saved catalogue. Confirm details with the factory.</p>
+                    <button type="button" id="retryCatalogue" data-i18n="reloadCatalogue">Try again</button>
+                </div>
                 <div id="tools" hidden>
                     <label class="search"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><input type="search" id="findStone" maxlength="90"></label>
                     <button id="printCatalogue" data-i18n="pdf">Print / Save PDF</button>
@@ -219,7 +223,7 @@
                         <summary class="product-summary">
 
                             <div class="product-image">
-                                <img src="images/marble.webp" width="1200" height="900"
+                                <img src="images/marble.webp" srcset="images/marble-200.webp 200w, images/marble-400.webp 400w, images/marble-660.webp 660w, images/marble-840.webp 840w, images/marble.webp 1104w" sizes="(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px" width="1200" height="900"
                                      alt="Marble stone collection"
                                      loading="lazy">
                             </div>
@@ -239,7 +243,7 @@
                             <details class="variety-card">
                                 <summary>
                                     <div class="variety-image">
-                                        <img src="images/rajsaman-marble.webp" width="1200" height="900"
+                                        <img src="images/rajsaman-marble.webp" srcset="images/rajsaman-marble-200.webp 200w, images/rajsaman-marble-400.webp 400w, images/rajsaman-marble-660.webp 660w, images/rajsaman-marble-840.webp 840w, images/rajsaman-marble.webp 1104w" sizes="88px" width="1200" height="900"
                                              alt="Rajsaman marble"
                                              loading="lazy">
                                     </div>
@@ -274,7 +278,7 @@
                         <summary class="product-summary">
 
                             <div class="product-image">
-                                <img src="images/granite.webp" width="1200" height="900"
+                                <img src="images/granite.webp" srcset="images/granite-200.webp 200w, images/granite-400.webp 400w, images/granite-660.webp 660w, images/granite-840.webp 840w, images/granite.webp 1104w" sizes="(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px" width="1200" height="900"
                                      alt="Granite collection"
                                      loading="lazy">
                             </div>
@@ -294,7 +298,7 @@
                             <details class="variety-card">
                                 <summary>
                                     <div class="variety-image">
-                                        <img src="images/all-granite.webp" width="1200" height="900"
+                                        <img src="images/all-granite.webp" srcset="images/all-granite-200.webp 200w, images/all-granite-400.webp 400w, images/all-granite-660.webp 660w, images/all-granite-840.webp 840w, images/all-granite.webp 1104w" sizes="88px" width="1200" height="900"
                                              alt="Granite varieties"
                                              loading="lazy">
                                     </div>
@@ -329,7 +333,7 @@
                         <summary class="product-summary">
 
                             <div class="product-image">
-                                <img src="images/kota-stone.webp" width="1200" height="900"
+                                <img src="images/kota-stone.webp" srcset="images/kota-stone-200.webp 200w, images/kota-stone-400.webp 400w, images/kota-stone-660.webp 660w, images/kota-stone-840.webp 840w, images/kota-stone.webp 1104w" sizes="(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px" width="1200" height="900"
                                      alt="Kota stone"
                                      loading="lazy">
                             </div>
@@ -349,7 +353,7 @@
                             <details class="variety-card">
                                 <summary>
                                     <div class="variety-image">
-                                        <img src="images/chirai-polish.webp" width="1200" height="900"
+                                        <img src="images/chirai-polish.webp" srcset="images/chirai-polish-200.webp 200w, images/chirai-polish-400.webp 400w, images/chirai-polish-660.webp 660w, images/chirai-polish-840.webp 840w, images/chirai-polish.webp 1104w" sizes="88px" width="1200" height="900"
                                              alt="Chirai polish Kota stone"
                                              loading="lazy">
                                     </div>
@@ -383,7 +387,7 @@
                         <summary class="product-summary">
 
                             <div class="product-image">
-                                <img src="images/green-marble.webp" width="1200" height="900"
+                                <img src="images/green-marble.webp" srcset="images/green-marble-200.webp 200w, images/green-marble-400.webp 400w, images/green-marble-660.webp 660w, images/green-marble-840.webp 840w, images/green-marble.webp 1104w" sizes="(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px" width="1200" height="900"
                                      alt="Green marble collection"
                                      loading="lazy">
                             </div>
@@ -418,7 +422,7 @@
                         <summary class="product-summary">
 
                             <div class="product-image">
-                                <img src="images/artificial-marble.webp" width="1200" height="900"
+                                <img src="images/artificial-marble.webp" srcset="images/artificial-marble-200.webp 200w, images/artificial-marble-400.webp 400w, images/artificial-marble-660.webp 660w, images/artificial-marble-840.webp 840w, images/artificial-marble.webp 1104w" sizes="(max-width: 700px) 92vw, (max-width: 1024px) 45vw, (max-width: 1280px) 30vw, 378px" width="1200" height="900"
                                      alt="Artificial marble collection"
                                      loading="lazy">
                             </div>
@@ -713,8 +717,8 @@
             <label><span data-i18n="material">Material</span><select id="item" required></select></label>
             <p data-i18n="calculator">Area calculator · optional dimensions in feet</p>
             <div class="measure">
-                <label><span data-i18n="lengthLabel">Length</span><input type="number" id="len" min="0.01" max="100000" step="any" inputmode="decimal"></label>
-                <label><span data-i18n="widthLabel">Width</span><input type="number" id="wid" min="0.01" max="100000" step="any" inputmode="decimal"></label>
+                <label><span data-i18n="lengthLabel">Length</span><input type="number" id="len" min="0.01" max="100000" step="0.0001" inputmode="decimal"></label>
+                <label><span data-i18n="widthLabel">Width</span><input type="number" id="wid" min="0.01" max="100000" step="0.0001" inputmode="decimal"></label>
                 <label><span data-i18n="qty">Quantity</span><input type="number" id="qty" value="1" min="1" max="100000" step="1" required inputmode="numeric"></label>
             </div>
             <output id="area" for="len wid qty"></output>
@@ -736,7 +740,7 @@
     <dialog id="compareDialog" aria-labelledby="compareTitle"><div class="bar"><h2 id="compareTitle" data-i18n="compare">Compare products</h2><button data-close data-i18n="close">Close</button></div><div class="comparison-scroll"><table id="comparisonTable"></table></div></dialog>
     <!-- SCRIPTS -->
     <script src="js/supabase.js?v=security3" defer></script>
-    <script src="js/script.js?v=business1" defer></script>
+    <script src="js/script.js?v=business2" defer></script>
 
 
 </body>

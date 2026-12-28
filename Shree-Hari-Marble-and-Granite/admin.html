@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
     <title>Admin Dashboard | Shree Hari Marble and Granite</title>
-    <link rel="stylesheet" href="css/admin.css?v=business1">
+    <link rel="stylesheet" href="css/admin.css?v=business2">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
     <a href="/" class="wordmark"><img src="images/logo-display.webp" alt="" width="50" height="50">
         <span>SHREE HARI<small>MARBLE AND GRANITE</small></span></a>
     <a class="store-link" href="/" data-admin-text="View website ↗">View website ↗</a>
-    <button id="adminLanguage" class="secondary-btn" type="button" aria-label="Switch admin language">ગુજરાતી</button>
+    <button id="adminLanguage" class="secondary-btn" type="button" lang="gu">ગુજરાતી</button>
     <button id="logoutBtn" class="logout-btn" hidden data-admin-text="Logout">Logout</button>
 </header>
 
@@ -80,8 +80,8 @@
     <!-- DASHBOARD -->
     <section id="dashboardSection" hidden>
 
-        <section class="panel" aria-label="Account security">
-            <h2 data-admin-text="Two-step verification">Two-step verification</h2>
+        <section class="panel" aria-labelledby="securityHeading">
+            <h2 id="securityHeading" data-admin-text="Two-step verification">Two-step verification</h2>
             <p id="securityStatus" role="status"></p>
             <button type="button" class="secondary-btn" id="enroll" hidden data-admin-text="Set up authenticator">Set up authenticator</button>
             <form id="enrollForm" hidden method="post">
@@ -103,9 +103,29 @@
 
         <section class="panel business-panel">
             <h2 data-admin-text="Customer Enquiries">Customer Enquiries</h2>
-            <p data-admin-text="Private enquiries from the website. Latest 200 enquiries.">Private enquiries from the website. Latest 200 enquiries.</p>
-            <div class="form-actions"><button type="button" class="primary-btn" id="loadEnquiries" data-admin-text="Load enquiries">Load enquiries</button><button type="button" class="secondary-btn" id="newQuote" data-admin-text="Create quotation">Create quotation</button></div>
-            <p id="enquiriesMessage" role="status" class="message"></p><div id="enquiriesList"></div>
+            <form id="enquirySearch" role="search" autocomplete="off">
+                <label><span data-admin-text="Name, phone or material">Name, phone or material</span>
+                    <input type="search" id="enquiryQuery" maxlength="100" enterkeyhint="search">
+                </label>
+                <label><span data-admin-text="Status">Status</span>
+                    <select id="enquiryFilter">
+                        <option value="" data-admin-text="All statuses">All statuses</option>
+                        <option value="new" data-admin-text="new">New</option>
+                        <option value="contacted" data-admin-text="contacted">Contacted</option>
+                        <option value="closed" data-admin-text="closed">Closed</option>
+                    </select>
+                </label>
+                <button type="submit" class="primary-btn" id="loadEnquiries" data-admin-text="Search enquiries">Search enquiries</button>
+                <button type="button" class="secondary-btn" id="resetEnquiries" data-admin-text="Clear">Clear</button>
+            </form>
+            <button type="button" class="secondary-btn" id="newQuote" data-admin-text="Create quotation">Create quotation</button>
+            <p id="enquiriesMessage" role="status" class="message"></p>
+            <div id="enquiriesList"></div>
+            <div id="enquiryPages" hidden>
+                <button type="button" id="enquiryPrev" class="secondary-btn" data-admin-text="Previous">Previous</button>
+                <span id="enquiryPage"></span>
+                <button type="button" id="enquiryNext" class="secondary-btn" data-admin-text="Next">Next</button>
+            </div>
         </section>
         <dialog id="quotationDialog" aria-labelledby="quotationHeading">
             <form id="quotationForm">
@@ -114,14 +134,14 @@
                 <label for="quoteCustomer" data-admin-text="Customer name">Customer name</label><input id="quoteCustomer" maxlength="120" required>
                 <label for="quotePhone" data-admin-text="Phone number">Phone number</label><input id="quotePhone" maxlength="20" type="tel">
                 <label for="quoteMaterial" data-admin-text="Material">Material</label><input id="quoteMaterial" maxlength="250" required>
-                <label for="quoteArea" data-admin-text="Quantity / square feet">Quantity / square feet</label><input id="quoteArea" type="number" min="0.01" max="100000000" step="any" required>
+                <label for="quoteArea" data-admin-text="Quantity / square feet">Quantity / square feet</label><input id="quoteArea" type="number" min="0.0001" max="10000000000" step="any" required>
                 <label for="quoteRate" data-admin-text="Rate per unit (INR)">Rate per unit (INR)</label><input id="quoteRate" type="number" min="0" max="10000000" step="0.01" required>
                 <label for="quoteTerms" data-admin-text="Notes / terms (optional)">Notes / terms (optional)</label><textarea id="quoteTerms" maxlength="600" rows="3"></textarea>
                 <p id="quoteTotal" class="message" role="status"></p>
                 <div class="form-actions"><button class="primary-btn" type="submit" data-admin-text="Print / Save PDF">Print / Save PDF</button><button id="cancelQuotation" class="secondary-btn" type="button" data-admin-text="Close">Close</button></div>
             </form>
         </dialog>
-        <section id="printQuotation" hidden aria-label="Quotation"></section>
+        <section id="printQuotation" hidden aria-labelledby="printTitle"></section>
         <div class="dashboard-grid">
 
             <!-- CATEGORY MANAGEMENT -->
@@ -220,7 +240,7 @@
 </main>
 
 <script src="js/supabase.js?v=security3"></script>
-<script src="js/admin.js?v=business1"></script>
+<script src="js/admin.js?v=business2"></script>
 
 </body>
 </html>

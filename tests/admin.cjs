@@ -20,11 +20,24 @@ async function fixture(query='',mfa=false) {
     for(const name of ['supabase','admin'])vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),ctx);
     await new Promise(setImmediate);
     assert(removed.includes('shree-hari-admin-v1'));
-    return {el,events};
+    return {el,events,ctx};
 }
 (async()=>{
     for(const mfa of [true,false]){
-        const {el,events}=await fixture('',mfa);
+        const {el,events,ctx}=await fixture('',mfa);
+        for(const prefix of ['category','variety']){
+            el(prefix+'Image').value='prior.webp';el(prefix+'Extras').value='prior2.webp';
+            el(prefix+'ClearExtras').checked=true;
+            ctx.extraCount(prefix,{additional_images:['existing.webp']});
+            assert.equal(el(prefix+'Image').value,'');
+            assert.equal(el(prefix+'Extras').value,'');
+            assert.equal(el(prefix+'ClearExtras').checked,false);
+            assert.equal(el(prefix+'ExtraCount').dataset.count,'1');
+        }
+        ctx.openQuotation({quantity:2,length_ft:10,width_ft:12,area_sqft:240});
+        assert.equal(el('quoteArea').value,240);
+        assert.match(el('quoteTerms').value,/10 × 12 ft .*Pieces: 2 .*240 sq ft/);
+        el('quotationDialog').close();
         el('loginPassword').value='wrong';
         await el('loginForm').onsubmit(submit);
         assert(el('dashboardSection').hidden);

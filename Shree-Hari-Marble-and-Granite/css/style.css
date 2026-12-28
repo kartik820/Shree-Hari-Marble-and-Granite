@@ -742,3 +742,10 @@ body:has(dialog[open]){overflow:hidden}
 #directEnquiry a{text-decoration:underline;color:#76511b}
 @media(max-width:480px){.filter-fields{grid-template-columns:1fr 1fr}.compare-bar{gap:6px}.compare-bar button{flex:1}.photo-nav button{font-size:12px}}
 @media print{#advancedFilters,#compareBar{display:none!important}}
+
+#comparisonTable td{white-space:pre-line;vertical-align:top}
+#catalogueNotice{background:#fff8e8;color:#593d12;border:1px solid #dfcdae;border-radius:8px;padding:14px;margin-bottom:16px}
+#catalogueNotice:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#catalogueNotice p{margin:0;flex:1 1 230px}
+#retryCatalogue{border:1px solid #90682d;border-radius:6px;min-height:44px;cursor:pointer;padding:8px 16px;background:white;color:#5c4017;font-weight:600}
+@media print{#retryCatalogue{display:none}}

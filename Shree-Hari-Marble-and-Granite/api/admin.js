@@ -119,7 +119,7 @@ function validImagePath(path,table) {
     return dir===table && !tail.length && !rest.length && uuid.test(id) && ['jpg','webp','avif','png'].includes(ext);
 }
 function enquiryRecord(b) {
-    const allowed=['action','customer_name','phone','material','area_sqft','notes'];
+    const allowed=['action','customer_name','phone','material','area_sqft','notes','length_ft','width_ft','quantity'];
     if (Object.keys(b).some(k=>!allowed.includes(k))) fail(400);
     const clean=(key,max,required=true)=>{
         const v=b[key];
@@ -128,9 +128,25 @@ function enquiryRecord(b) {
     };
     const phone=clean('phone',20).replace(/[ ()-]/g,'');
     if(!/^\+?[0-9]{10,15}$/.test(phone))fail(400);
-    const area=b.area_sqft;
-    if(area!==null&&(typeof area!=='number'||!Number.isFinite(area)||area<0.0001||area>10000000000))fail(400);
-    return {customer_name:clean('customer_name',120),phone,material:clean('material',250),area_sqft:area,notes:clean('notes',600,false)};
+    const entry={customer_name:clean('customer_name',120),phone,material:clean('material',250),notes:clean('notes',600,false)};
+    if (!('quantity' in b || 'length_ft' in b || 'width_ft' in b)) {
+        // Keep already open, older forms working without guessing their quantities.
+        const area=b.area_sqft;
+        if(area!==null&&(typeof area!=='number'||!Number.isFinite(area)||area<0.0001||area>10000000000))fail(400);
+        return {...entry,area_sqft:area};
+    }
+    const {quantity,length_ft=null,width_ft=null}=b;
+    if (!Number.isInteger(quantity)||quantity<1||quantity>100000) fail(400);
+    let area_sqft=null;
+    if (length_ft!==null || width_ft!==null) {
+        const valid=v=>Number.isFinite(v)&&v>=0.01&&v<=100000&&Number(v.toFixed(4))===v;
+        if (!valid(length_ft)||!valid(width_ft)) fail(400);
+        const scaled=v=>BigInt(Math.round(v*10000));
+        const total=scaled(length_ft)*scaled(width_ft)*BigInt(quantity);
+        if (total>1000000000000000000n) fail(400);
+        area_sqft=Number((total+5000n)/10000n)/10000;
+    }
+    return {...entry,quantity,length_ft,width_ft,area_sqft};
 }
 function record(table,input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) fail(400);
@@ -262,9 +278,15 @@ async function handle(req,res) {
         return {revoked};
     }
     if (action==='enquiryList') {
-        const rows=await upstream('/rest/v1/customer_enquiries?select=id,created_at,customer_name,phone,material,area_sqft,notes,status&order=created_at.desc,id.desc&limit=200',token);
-        if(!Array.isArray(rows))fail(502);
-        return {rows};
+        const {page=0,query='',status=''}=b;
+        if (!Number.isInteger(page)||page<0||page>1000000||
+            typeof query!=='string'||query.length>100||/[\u0000-\u001f\u007f]/.test(query)||
+            !['','new','contacted','closed'].includes(status)) fail(400);
+        const rows=await upstream('/rest/v1/rpc/search_customer_enquiries',token,'POST',{
+            page_index:page,search_term:query.trim(),status_filter:status
+        });
+        if (!Array.isArray(rows)) fail(502);
+        return {rows:rows.slice(0,20),hasMore:rows.length>20};
     }
     if (action==='enquiryStatus' || action==='enquiryDelete') {
         if(typeof id!=='string'||!uuid.test(id))fail(400);

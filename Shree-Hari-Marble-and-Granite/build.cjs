@@ -74,12 +74,17 @@ async function frameCataloguePhotos() {
         const { width, height } = await input.metadata();
         const framedWidth = Math.floor(width * 0.92);
         const framedHeight = Math.floor(height * 0.92);
-        await input.extract({ left: 0, top: 0, width: framedWidth, height: framedHeight })
-            .webp({ quality: 91, effort: 6 })
-            .toFile(path.join('dist', 'images', name));
+        const photo = input.extract({ left: 0, top: 0, width: framedWidth, height: framedHeight });
+        await photo.clone().webp({ quality: 91, effort: 6 }).toFile(path.join('dist','images',name));
+        for (const width of [200, 400, 660, 840]) {
+            const file = name.replace('.webp', '-' + width + '.webp');
+            await photo.clone().resize({width, withoutEnlargement:true})
+                .webp({quality: 79, effort: 5}).toFile(path.join('dist', 'images', file));
+        }
     }
 }
 Promise.all([writeIcons(), writeOptimizedImages(), frameCataloguePhotos()]).catch(error => {
     console.error('Image build failed:', error.message);
     process.exitCode = 1;
 });
+
