@@ -46,7 +46,7 @@
                         <label for="remember"><input type="checkbox" id="remember" autocomplete="off" aria-describedby="deviceHint"><span data-admin-text="Remember me">Remember me</span></label>
                         <button type="button" id="forgot" data-admin-text="Forgot password?">Forgot password?</button>
                     </div>
-                    <small id="deviceHint" data-admin-text="Only use this on a device you trust.">Only use this on a device you trust.</small>
+                    <small id="deviceHint" data-admin-text="Use only on a trusted device. You will be signed out after 15 minutes of inactivity.">Use only on a trusted device. You will be signed out after 15 minutes of inactivity.</small>
                 </div>
                 <div id="codeFields" hidden>
                     <label for="emailCode" data-admin-text="Reset code · ઈમેલમાં આવેલો કોડ">Reset code · ઈમેલમાં આવેલો કોડ</label>
@@ -113,6 +113,7 @@
                         <option value="new" data-admin-text="new">New</option>
                         <option value="contacted" data-admin-text="contacted">Contacted</option>
                         <option value="closed" data-admin-text="closed">Closed</option>
+                        <option value="review" data-admin-text="Review after 90 days">Review after 90 days</option>
                     </select>
                 </label>
                 <button type="submit" class="primary-btn" id="loadEnquiries" data-admin-text="Search enquiries">Search enquiries</button>
@@ -120,6 +121,7 @@
             </form>
             <button type="button" class="secondary-btn" id="newQuote" data-admin-text="Create quotation">Create quotation</button>
             <p id="enquiriesMessage" role="status" class="message"></p>
+            <p id="reviewHint" hidden data-admin-text="Review enquiries closed at least 90 days ago. Nothing is deleted automatically.">Review enquiries closed at least 90 days ago. Nothing is deleted automatically.</p>
             <div id="enquiriesList"></div>
             <div id="enquiryPages" hidden>
                 <button type="button" id="enquiryPrev" class="secondary-btn" data-admin-text="Previous">Previous</button>
@@ -245,7 +247,7 @@
 </main>
 
 <script src="js/supabase.js?v=security3"></script>
-<script src="js/admin.js?v=20261228g"></script>
+<script src="js/admin.js?v=20261230a"></script>
 
 </body>
 </html>

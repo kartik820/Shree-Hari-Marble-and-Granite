@@ -93,7 +93,17 @@ async function identity(token) {
     if (!uuid.test(user?.id)) fail(401);
     return user;
 }
-async function admin(token,user) {
+// Keep the server-side session deadline independent from the browser clock.
+// A refresh token cannot renew an idle dashboard. The RPC checks the caller's
+// own session, admin role and second factor before recording activity.
+async function admin(token,user,res,refresh) {
+    const active=await upstream('/rest/v1/rpc/record_admin_activity',token,'POST',{});
+    if (active===false) {
+        cookies(res,null);
+        await revokeLocal(token,refresh);
+        fail(401,'idle');
+    }
+    if (active!==true) fail(403);
     const rows = await upstream('/rest/v1/admin_users?select=user_id&user_id=eq.' + user.id,token);
     if (rows?.[0]?.user_id !== user.id) fail(403);
 }
@@ -187,6 +197,34 @@ function screenPassword(password) {
     }
     if (passwordScreen.check(password).score<3) fail(400,'weakPassword');
 }
+// Pwned Passwords range protocol. SHA-1 is used only for matching the
+// provider's public range format, never for password storage. Do not forward
+// any browser headers, user identifiers, credentials or full hash.
+async function screenBreaches(password) {
+    const hash=createHash('sha1').update(password,'utf8').digest('hex').toUpperCase();
+    const prefix=hash.slice(0,5), suffix=hash.slice(5);
+    let text;
+    try {
+        const response=await fetch('https://api.pwnedpasswords.com/range/'+prefix,{
+            method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000),
+            headers:{'Add-Padding':'true','User-Agent':'ShreeHari-Password-Check/1.0'}
+        });
+        if (response.status!==200 || Number(response.headers.get('content-length'))>524288) throw Error();
+        text=await response.text();
+    } catch { fail(503,'passwordCheckUnavailable'); }
+    if (!text || text.length>524288) fail(503,'passwordCheckUnavailable');
+    let realEntries=0;
+    for (const line of text.trim().split(/\r?\n/)) {
+        const match=/^([0-9a-f]{35}):([0-9]+)$/i.exec(line);
+        if (!match) fail(503,'passwordCheckUnavailable');
+        if (Number(match[2])>0) {
+            if (match[1].toUpperCase()===suffix) fail(400,'leakedPassword');
+            realEntries++;
+        }
+    }
+    if (!realEntries) fail(503,'passwordCheckUnavailable');
+}
+
 async function checkEnquiryBrowser() {
     // Only Vercel's per-request verdict can authorize this operation.
     // Never accept a verdict or a development override in the request body.
@@ -320,9 +358,10 @@ async function handle(req,res) {
         if (session) cookies(res,session,remember);
         return {needsMfa:true};
     }
-    await admin(token,user);
+    await admin(token,user,res,session?.refresh_token||refresh);
     if (session) cookies(res,session,remember);
     if (['status','login','otp','mfa'].includes(action)) return {signedIn:true,mfa:action==='mfa'||!!factors.length};
+    if (action==='activity') return {active:true};
     if (action==='enroll') {
         if (factors.length || !claims.amr?.some(m=>m.method==='password' && Date.now()/1000-m.timestamp<600)) fail(403);
         await accountBudget('enroll',user.id,4);
@@ -333,6 +372,7 @@ async function handle(req,res) {
         if (!claims.amr?.some(m=>m.method==='otp' && Date.now()/1000-m.timestamp<900)) fail(403);
         if (typeof password!=='string'||password.length<12||Buffer.byteLength(password)>72) fail(400);
         screenPassword(password);
+        await screenBreaches(password);
         await upstream('/auth/v1/user',token,'PUT',{password});
         cookies(res,null);
         const revoked=await auth('logout?scope=global',{},token).then(()=>true,()=>false);
@@ -342,8 +382,10 @@ async function handle(req,res) {
         const {page=0,query='',status=''}=b;
         if (!Number.isInteger(page)||page<0||page>1000000||
             typeof query!=='string'||query.length>100||/[\u0000-\u001f\u007f]/.test(query)||
-            !['','new','contacted','closed'].includes(status)) fail(400);
-        const rows=await upstream('/rest/v1/rpc/search_customer_enquiries',token,'POST',{
+            !['','new','contacted','closed','review'].includes(status)) fail(400);
+        const rows=status==='review'
+            ? await upstream('/rest/v1/rpc/enquiries_due_for_review',token,'POST',{page_index:page,search_term:query.trim()})
+            : await upstream('/rest/v1/rpc/search_customer_enquiries',token,'POST',{
             page_index:page,search_term:query.trim(),status_filter:status
         });
         if (!Array.isArray(rows)) fail(502);
@@ -385,6 +427,6 @@ module.exports=async (req,res)=>{
     catch (err) {
         const status=[400,401,403,405,409,415,429,503].includes(err.status)?err.status:502;
         logEvent(event,status);
-        res.status(status).json({code:['image','23505','PT429','weakPassword'].includes(err.code)?err.code:'denied'});
+        res.status(status).json({code:['image','23505','PT429','weakPassword','leakedPassword','passwordCheckUnavailable','idle'].includes(err.code)?err.code:'denied'});
     }
 };

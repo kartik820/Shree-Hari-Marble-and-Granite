@@ -23,6 +23,7 @@ const origin='https://shreeharimarbleandgranite.vercel.app';
 const makeToken=(aal='aal1',method='password')=>'test.'+Buffer.from(JSON.stringify({aal,amr:[{method,timestamp:Date.now()/1000}]})).toString('base64url')+'.test';
 const token=makeToken();
 let isAdmin=true,factors=[],calls=0, logoutMode='ok',refreshes=0;
+let activity=true,breachMode='clear',expectedRange='',expectedSuffix='',checksMade=0,passwordWrites=0;
 let latestEnquiry, latestSearch, refuseBudget=false, authCalls=0;
 const logs=[];
 const originalLog=console.info;
@@ -30,6 +31,17 @@ console.info=line=>logs.push(line);
 global.fetch=async (url,opt)=>{
     calls++;
     assert.equal(opt.redirect,'error');
+    if (url.startsWith('https://api.pwnedpasswords.com/')) {
+        checksMade++;
+        assert.equal(url,'https://api.pwnedpasswords.com/range/'+expectedRange);
+        assert.deepEqual(Object.keys(opt.headers).sort(),['Add-Padding','User-Agent']);
+        assert.equal(opt.headers['Add-Padding'],'true');
+        assert(!opt.body);
+        if (breachMode==='offline') throw Error('unavailable');
+        if (breachMode==='bad') return new Response('invalid');
+        if (breachMode==='limited') return new Response('',{status:429});
+        return new Response('A'.repeat(35)+':3\r\n'+expectedSuffix+':'+(breachMode==='leaked'?'27':'0')+'\r\n');
+    }
     assert.equal(new URL(url).origin,'https://smrgyqpcqohztlzpvufi.supabase.co');
     const json=v=>new Response(JSON.stringify(v));
     if(url===gateway){
@@ -51,7 +63,13 @@ global.fetch=async (url,opt)=>{
     }
     if(url.includes('grant_type=refresh_token')) refreshes++;
     if(url.includes('/token?')){authCalls++;return json({access_token:token,refresh_token:'mock-refresh'})}
+    if(url.endsWith('/user') && opt.method==='PUT') passwordWrites++;
     if(url.endsWith('/user'))return json({id,factors});
+    if(url.endsWith('/rpc/record_admin_activity'))return json(isAdmin?activity:null);
+    if(url.endsWith('/rpc/enquiries_due_for_review')){
+        assert.deepEqual(JSON.parse(opt.body),{page_index:0,search_term:'Stone'});
+        return json([{id,status:'closed'}]);
+    }
     if(url.endsWith('/challenge'))return json({id});
     if(url.endsWith('/verify'))return json({access_token:makeToken('aal2'),refresh_token:'mock-refresh'});
     if(url.includes('/admin_users?'))return json(isAdmin?[{user_id:id}]:[]);
@@ -91,6 +109,15 @@ async function run(body,changes={}){
     assert.equal(authCalls,0);
     refuseBudget=false;
     console.log('PASS shared account budget stops authentication before a login attempt');
+    activity=false;
+    const idle=await run({action:'enquiryList'});
+    assert.equal(idle.status,401);
+    assert.equal(idle.body.code,'idle');
+    assert(idle.headers['Set-Cookie'].every(s=>s.includes('Max-Age=0')));
+    activity=true;
+    assert.equal((await run({action:'activity'})).body.active,true);
+    assert.equal((await run({action:'enquiryList',query:'Stone',status:'review'})).body.rows.length,1);
+    console.log('PASS expired session rejected, idle cookies removed, active session and review filter');
     const login=await run({action:'login',email:'test@example.org',password:'example',remember:true});
     assert.equal(login.status,200);
     assert(!JSON.stringify(login.body).includes(token));
@@ -159,7 +186,20 @@ async function run(body,changes={}){
     assert.equal((await run({action:'password',password:repeated},reset)).body.code,'weakPassword');
     assert(!logs.join('').includes(repeated));
     const strong=require('node:crypto').randomBytes(22).toString('base64url');
+    assert.equal(checksMade,0);
+    const hashed=require('node:crypto').createHash('sha1').update(strong).digest('hex').toUpperCase();
+    expectedRange=hashed.slice(0,5);expectedSuffix=hashed.slice(5);
+    for(breachMode of ['offline','bad','limited','leaked']){
+        const result=await run({action:'password',password:strong},reset);
+        assert.equal(result.body.code,breachMode==='leaked'?'leakedPassword':'passwordCheckUnavailable');
+        assert.equal(passwordWrites,0);
+    }
+    breachMode='clear';
     assert.equal((await run({action:'password',password:strong},reset)).body.revoked,true);
+    assert.equal(passwordWrites,1);
+    assert.equal(checksMade,5);
+    assert(!logs.join('').includes(expectedRange));
+    console.log('PASS breach rejection, padding, no change on outage, partial hash only');
     assert(!logs.join('').includes(strong));
     console.log('PASS private strength check only on verified password reset');
     const binary={headers:{origin,'content-type':'application/octet-stream','x-sh-admin':'1','x-folder':'categories'}};

@@ -6,6 +6,12 @@ const $ = id => document.getElementById(id);
 
 let adminLanguage="en";try{if(localStorage.getItem("shAdminLanguage")==="gu")adminLanguage="gu"}catch{}
 const adminWords={
+    "Review after 90 days": "90 દિવસ પછી સમીક્ષા",
+    "Review enquiries closed at least 90 days ago. Nothing is deleted automatically.": "પૂર્ણ થયાને 90 દિવસ થયા હોય એવી પૂછપરછ તપાસો. કોઈ માહિતી આપમેળે કાઢવામાં આવતી નથી.",
+    "Session expired. Sign in again.": "લૉગિનનો સમય પૂરો થયો છે. ફરી લૉગિન કરો.",
+    "Use only on a trusted device. You will be signed out after 15 minutes of inactivity.": "વિશ્વસનીય ડિવાઇસ પર જ વાપરો. 15 મિનિટ સુધી કોઈ પ્રવૃત્તિ નહીં થાય તો લૉગઆઉટ થશે.",
+    "This password has appeared in a data breach. Choose a different password.": "આ પાસવર્ડ અગાઉ લીક થયેલો છે. બીજો પાસવર્ડ પસંદ કરો.",
+    "Password check unavailable. Your password has not changed. Try again later.": "હમણાં પાસવર્ડ ચકાસી શકાતો નથી. તમારો પાસવર્ડ બદલાયો નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.",
     "Change saved. Refresh the product list before editing again.": "ફેરફાર સાચવાઈ ગયો છે. બીજો ફેરફાર કરતાં પહેલાં પ્રોડક્ટની યાદી ફરી લોડ કરો.",
     "Refresh product list": "પ્રોડક્ટની યાદી ફરી લોડ કરો",
     "Use the quotation form to print an estimate.": "અંદાજિત ભાવ છાપવા માટે ક્વોટેશન ફોર્મ વાપરો.",
@@ -188,9 +194,87 @@ function escapeHTML(value = "") {
     })[char]);
 }
 
+// Server activity is authoritative. Only a trusted interaction in an unlocked
+// tab can send a pulse. A background timer alone never extends a session.
+const idleLimit=15*60*1000;
+let lastInput=0, lastPulse=0, idleTimer, pulseTimer, locked=false;
+const sessionTabs=typeof window.BroadcastChannel==='function'?
+    new window.BroadcastChannel('shree-hari-dashboard'):null;
+function stopClock(){
+    if(idleTimer) window.clearTimeout(idleTimer);
+    if(pulseTimer) window.clearTimeout(pulseTimer);
+    idleTimer=pulseTimer=undefined;
+    lastInput=0;
+}
+function checkDeadline(){
+    if(!lastInput || locked)return;
+    const left=lastInput+idleLimit-Date.now();
+    if(left<=0){ lockDashboard(true); return; }
+    if(idleTimer)window.clearTimeout(idleTimer);
+    idleTimer=window.setTimeout(checkDeadline,left);
+}
+function lockDashboard(notify){
+    if(locked)return;
+    locked=true;
+    stopClock();
+    if(notify)sessionTabs?.postMessage('locked');
+    // Hide the data immediately, even offline or if a request is in flight.
+    cancelEnrollment();
+    recovery=false;
+    screen('login');
+    $('loginEmail').value='';
+    for (const id of ['quotationForm','categoryForm','varietyForm']) $(id).reset();
+    $('enquiryQuery').value='';
+    $('loadEnquiries').disabled=false;
+    $('enquiriesList').inert=false;
+    enquirySearch={query:'',status:''}; enquiryPage=0; enquiryMore=false;
+    quoteSource=null;
+    document.body.classList?.remove('printing-quotation');
+    notice('Session expired. Sign in again.');
+    lock(false);
+    if(notify)api('logout').catch(()=>{});
+}
+function pulse(){
+    pulseTimer=undefined;
+    if(!lastInput || locked || lastInput<=lastPulse)return;
+    if(Date.now()>=lastInput+idleLimit){lockDashboard(true);return;}
+    lastPulse=Date.now();
+    api('activity').catch(err=>{
+        if(!locked && (err.status===401||err.status===403))lockDashboard(true);
+    });
+}
+function onInput(event){
+    if(!event.isTrusted || !lastInput || locked || document.hidden)return;
+    const now=Date.now();
+    if(now-lastInput>=idleLimit){lockDashboard(true);return;}
+    if(now-lastInput<500)return;
+    lastInput=now;
+    sessionTabs?.postMessage('input');
+    if(!pulseTimer)pulseTimer=window.setTimeout(pulse,Math.max(1000,45000-(now-lastPulse)));
+}
+function startClock(){
+    stopClock();locked=false;
+    lastInput=lastPulse=Date.now();
+    checkDeadline();
+}
+for(const type of ['keydown','pointerdown','wheel','input','touchstart']){
+    document.addEventListener(type,onInput,{capture:true,passive:true});
+}
+document.addEventListener('visibilitychange',checkDeadline);
+window.addEventListener('focus',checkDeadline);
+if(sessionTabs)sessionTabs.onmessage=event=>{
+    if(!lastInput)return;
+    if(event.data==='locked')lockDashboard(false);
+    else if(event.data==='input'){
+        if(Date.now()-lastInput>=idleLimit)lockDashboard(false);
+        else lastInput=Date.now();
+    }
+};
+
 function showLogin() {
+    stopClock();
     if (typeof enquiryRows !== "undefined") { enquiryRows=[]; enquiryLoaded=false; enquiryRevision++;
-        $("enquirySearch").reset(); $("enquiryPages").hidden=true;
+        $("enquirySearch").reset(); $("enquiryPages").hidden=true; $("reviewHint").hidden=true;
         $("enquiriesMessage").textContent=""; $("enquiriesList").innerHTML=""; if($("quotationDialog").open)$("quotationDialog").close(); $("printQuotation").hidden=true; $("printQuotation").innerHTML=""; }
     loginSection.hidden = false;
     dashboardSection.hidden = true;
@@ -198,6 +282,7 @@ function showLogin() {
 }
 
 function showDashboard() {
+    startClock();
     loginSection.hidden = true;
     dashboardSection.hidden = false;
     logoutBtn.hidden = false;
@@ -207,6 +292,8 @@ function showDashboard() {
 let pending = Promise.resolve();
 function api(action, payload = {}, file) {
     const run = async () => {
+        if (locked && !['login','status','recover','otp','mfa','logout'].includes(action))
+            throw Object.assign(new Error("Session locked"),{status:401});
         const headers = {"X-SH-Admin":"1","Content-Type":file?"application/octet-stream":"application/json"};
         if (file) headers["X-Folder"]=payload.table;
         const response = await fetch("/api/admin", {
@@ -215,7 +302,7 @@ function api(action, payload = {}, file) {
         });
         const result = await response.json();
         if (!response.ok) {
-            if (response.status===401 && !dashboardSection.hidden) location.reload();
+            if ((response.status===401 || response.status===403) && !dashboardSection.hidden) lockDashboard(true);
             throw Object.assign(new Error("Request failed"),{code:result.code,status:response.status});
         }
         if (result.needsMfa && !["login","otp","status"].includes(action)) {
@@ -681,6 +768,7 @@ $("enrollForm").onsubmit=async event=>{
 async function finish(result) {
     if (result.needsMfa) { screen("mfa"); $("mfaCode").focus(); return; }
     if (!result.signedIn) { screen("login"); return; }
+    locked=false;
     if (recovery) { screen("change"); $("newPassword").focus(); return; }
     await refreshDashboard();
     securityState(result.mfa);
@@ -688,16 +776,19 @@ async function finish(result) {
 }
 async function leave() {
     if (busy) return;
+    stopClock();
     lock(true);
     cancelEnrollment();
     try {
         const result=await api("logout");
+        sessionTabs?.postMessage('locked');
         if (result.revoked===false) {
             showLogin();
             alert(tr("Cookies cleared on this device. Server sign-out could not be confirmed. Close all admin tabs and contact the owner if needed."));
         }
         location.replace(location.pathname);
     } catch {
+        if(!dashboardSection.hidden)lockDashboard(false);
         alert(tr("Sign-out failed. Check your connection and try again."));
         lock(false);
     }
@@ -767,7 +858,9 @@ $("newPasswordForm").onsubmit=async event=>{
         notice(result.revoked ? "Password updated. Sign in with your new password." :
             "Password updated. Other sessions might still be active.",!result.revoked);
     } catch(err) {
-        if (err.code==="weakPassword") notice("Choose a less predictable password. Try several unrelated words.",true);
+        if (err.code==="leakedPassword") notice("This password has appeared in a data breach. Choose a different password.",true);
+        else if (err.code==="passwordCheckUnavailable") notice("Password check unavailable. Your password has not changed. Try again later.",true);
+        else if (err.code==="weakPassword") notice("Choose a less predictable password. Try several unrelated words.",true);
         else authError(err,"Choose another password or request a fresh code.");
     }
     finally { lock(false); }
@@ -869,6 +962,7 @@ async function loadEnquiries(page=enquiryPage,filter=enquirySearch){
     const revision=++enquiryRevision;
     $("loadEnquiries").disabled=true;
     $("enquiryPages").hidden=true;
+    $("reviewHint").hidden=filter.status!=="review";
     $("enquiriesList").inert=true;
     message("enquiriesMessage","Loading enquiries…");
     try{

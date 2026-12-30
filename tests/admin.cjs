@@ -6,7 +6,7 @@ async function fixture(query='',mfa=false) {
     const el=id=>elements[id]??={id,value:'',style:{},dataset:{},hidden:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true},reset(){},setAttribute(){},focus(){},addEventListener(){},appendChild(){},querySelectorAll(){return []}};
     const html=fs.readFileSync('admin.html','utf8');
     const ctx=vm.createContext({
-        window:{addEventListener(){},print(){events.push("print")}},localStorage:{removeItem:k=>removed.push(k)},
+        window:{setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,addEventListener(){},print(){events.push("print")}},localStorage:{removeItem:k=>removed.push(k)},
         document:{body:{classList:{add(){},remove(){}}},getElementById(id){assert(html.includes('id="'+id+'"'),id);return el(id)},querySelector:el,querySelectorAll(){return[]},addEventListener(){}},
         location:{search:query,pathname:'/admin.html',replace(){events.push('left')}},history:{replaceState(){}},URLSearchParams,TextEncoder,
         async fetch(url,init){
@@ -89,5 +89,21 @@ async function fixture(query='',mfa=false) {
     el('newPassword').value='test passphrase';await el('newPasswordForm').onsubmit(submit);assert(!events.includes('password'));
     el('confirmPassword').value='test passphrase';await el('newPasswordForm').onsubmit(submit);assert(events.includes('password'));
     assert(el('dashboardSection').hidden);assert(!el('credentials').hidden);
+    {
+        const {el,events,ctx}=await fixture();
+        el('loginPassword').value='admin test';await el('loginForm').onsubmit(submit);
+        assert(!el('dashboardSection').hidden);
+        vm.runInContext('lastInput=Date.now()-14*60*1000;checkDeadline()',ctx);
+        assert(!el('dashboardSection').hidden);
+        vm.runInContext('lastInput=Date.now()-15*60*1000;checkDeadline()',ctx);
+        await new Promise(setImmediate);
+        assert(el('dashboardSection').hidden && !el('loginSection').hidden);
+        assert(events.includes('logout'));
+        assert.equal(el('enquiriesList').innerHTML,'');
+        assert.equal(el('printQuotation').innerHTML,'');
+        assert.equal(el('loginEmail').value,'');
+        assert.equal(el('loginPassword').value,'');
+        console.log('PASS UI idle boundary, clearing customer details and server logout');
+    }
     console.log('PASS UI login, MFA challenge and enrollment, cleanup, signout, email recovery and password matching');
 })().catch(err=>{console.error(err);process.exitCode=1});
