@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify public page headers and catalogue availability
+      - name: Verify public pages, catalogue and enquiry gateway readiness
         run: |
           python3 - <<'PY'
           import json, urllib.request, time
@@ -23,7 +23,7 @@ jobs:
               def redirect_request(self, *args):
                   return None
           client = urllib.request.build_opener(NoRedirect)
-          for path in ["/", "/api/admin"]:
+          for path in ["/", "/api/admin", "/api/admin?check=enquiry", "/js/enquiry-guard.js", "/privacy.html"]:
               for attempt in range(2):
                   try:
                       with client.open("https://shreeharimarbleandgranite.vercel.app"+path, timeout=15) as response:
@@ -36,6 +36,13 @@ jobs:
                               assert "frame-ancestors 'none'" in h.get("Content-Security-Policy","")
                               assert h.get("Strict-Transport-Security")
                               assert h.get("Referrer-Policy")
+                          elif path == "/api/admin?check=enquiry":
+                              assert json.loads(data) == {"enquiries":"ready"}
+                          elif path == "/js/enquiry-guard.js":
+                              assert b"initBotId" in data
+                              assert "javascript" in response.headers.get("Content-Type","").lower()
+                          elif path == "/privacy.html":
+                              assert b"privacy.html" in data and b"BotID" in data
                           else:
                               catalogue = json.loads(data)
                               assert all(isinstance(catalogue.get(k), list) for k in ['categories', 'varieties'])
