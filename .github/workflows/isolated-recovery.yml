@@ -185,6 +185,7 @@ jobs:
           assert sql("select count(*) from public.customer_enquiries where closed_at is not null")=='1'
           assert api(review,page,token)==[]
           sql("update public.customer_enquiries set closed_at=now()-interval '91 days'")
+          assert sql("select count(*) from public.customer_enquiries where closed_at<=now()-interval '90 days'")=='1'
           assert len(api(review,page,token))==1
           assert len(api(review,dict(page,search_term='Restore'),token))==1
           assert api(review,dict(page,search_term='no such item'),token)==[]

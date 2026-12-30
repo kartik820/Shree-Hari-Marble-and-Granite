@@ -6,7 +6,8 @@ create function catalogue_internal.track_enquiry_closure() returns trigger
 language plpgsql security invoker set search_path='' as $$
 begin
     if new.status <> 'closed' then new.closed_at := null;
-    elsif tg_op='INSERT' or old.status is distinct from new.status then
+    elsif tg_op='INSERT' then new.closed_at := coalesce(new.closed_at,statement_timestamp());
+    elsif old.status is distinct from new.status then
         new.closed_at := statement_timestamp();
     else new.closed_at := old.closed_at;
     end if;
@@ -14,7 +15,7 @@ begin
 end
 $$;
 revoke all on function catalogue_internal.track_enquiry_closure() from public,anon,authenticated;
-create trigger mark_enquiry_closed before insert or update on public.customer_enquiries
+create trigger mark_enquiry_closed before insert or update of status on public.customer_enquiries
     for each row execute function catalogue_internal.track_enquiry_closure();
 grant select(closed_at) on public.customer_enquiries to authenticated;
 create function public.enquiries_due_for_review(page_index integer, search_term text)
