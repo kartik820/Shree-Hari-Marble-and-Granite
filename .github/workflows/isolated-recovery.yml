@@ -1,0 +1,175 @@
+name: Isolated recovery test
+on:
+  push:
+    branches: [qa/isolated-restore-20261230]
+    paths: ['.github/workflows/isolated-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  local-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare temporary local Supabase with MFA
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          mkdir -m700 rehearsals
+          cd rehearsals
+          npm install --no-fund --no-audit --save-exact supabase@3.8.0
+          node_modules/.bin/supabase init
+          sed -i '/"totp": {/,/}/s/false/true/g' supabase/config.jsonc
+          node_modules/.bin/supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null 2>startup.log || { echo 'Local startup failed'; grep -Ei 'failed|not running|unhealthy|timed out|docker error|denied' startup.log | tail -5 |cut -c1-140; exit 1; }
+      - name: Back up, recreate and verify local database, login, second factor and objects
+        working-directory: ${{ runner.temp }}/rehearsals
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > initial.sql <<'SQL'
+          -- Tables present before the first tracked application migration. Local test only.
+          create table public.admin_users (user_id uuid primary key references auth.users(id) on delete cascade, created_at timestamptz default now());
+          create table public.categories (
+           id uuid primary key default gen_random_uuid(), slug text not null unique,
+           name_en text not null, name_gu text not null, description_en text, description_gu text, image_path text,
+           sort_order integer default 0, is_active boolean default true, created_at timestamptz default now(), updated_at timestamptz default now()
+          );
+          create table public.varieties (
+           id uuid primary key default gen_random_uuid(), category_id uuid not null references public.categories(id) on delete cascade,
+           name_en text not null, name_gu text, description_en text, description_gu text, colour text, size text, thickness text, finish text,
+           image_path text, sort_order integer default 0, is_active boolean default true, created_at timestamptz default now(), updated_at timestamptz default now()
+          );
+          alter table public.categories enable row level security;
+          alter table public.varieties enable row level security;
+          alter table public.admin_users enable row level security;
+          revoke all on public.admin_users, public.categories, public.varieties from public, anon, authenticated;
+          grant select on public.admin_users to authenticated;
+          grant select on public.categories, public.varieties to anon;
+          grant select,insert,update,delete on public.categories, public.varieties to authenticated;
+          create policy "Admins can view own admin record" on public.admin_users for select to authenticated using(user_id=auth.uid());
+          create policy "Admins can manage categories" on public.categories to authenticated using(false);
+          create policy "Admins can manage varieties" on public.varieties to authenticated using(false);
+          create policy "Public can view active categories" on public.categories for select to anon using(is_active is true);
+          create policy "Public can view active varieties" on public.varieties for select to anon using(is_active is true);
+          create policy "Public can view product images" on storage.objects for select to authenticated
+           using(bucket_id='product-images' and exists(select from public.admin_users where user_id=(select auth.uid())));
+          create policy "Admins can upload product images" on storage.objects for insert to authenticated
+           with check(bucket_id='product-images' and exists(select from public.admin_users where user_id=(select auth.uid())));
+          create policy "Admins can update product images" on storage.objects for update to authenticated
+           using(bucket_id='product-images' and exists(select from public.admin_users where user_id=(select auth.uid())))
+           with check(bucket_id='product-images' and exists(select from public.admin_users where user_id=(select auth.uid())));
+          create policy "Admins can delete product images" on storage.objects for delete to authenticated
+           using(bucket_id='product-images' and exists(select from public.admin_users where user_id=(select auth.uid())));
+          SQL
+          python3 -u <<'PY'
+          """One disposable local Supabase instance at a time. No remote project/key, no artifacts."""
+          import base64,hashlib,hmac,json,os,pathlib,secrets,struct,subprocess,time,uuid,urllib.request,urllib.error
+          root=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          sb='node_modules/.bin/supabase'
+          def run(*args,data=None):
+              return subprocess.run(args,input=data,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+          def prepare():
+              global db,anon,priv
+              values={k:v.strip('"') for k,v in (l.split('=',1) for l in run(sb,'status','-o','env').decode().splitlines() if '=' in l)}
+              anon,priv=values['ANON_KEY'],values['SERVICE_ROLE_KEY']
+              db=next(d for d in run('docker','ps','--format','{{.Names}}').decode().splitlines() if d.startswith('supabase_db_'))
+              for f in [pathlib.Path('initial.sql'),*sorted((root/'supabase/migrations').glob('*.sql'))]:
+                  print('Applying',f.name,flush=True)
+                  sql(f.read_bytes())
+              sql("notify pgrst, 'reload schema'")
+              time.sleep(2)
+          def sql(q):
+              return run('docker','exec','-i',db,'psql','-U','postgres','-d','postgres','-qAtX','-v','ON_ERROR_STOP=1',data=q if isinstance(q,bytes) else q.encode()).decode().strip()
+          def api(path,value=None,key=None):
+              headers={'apikey':priv if key==priv else anon,'Authorization':'Bearer '+(key or anon)}
+              if isinstance(value,bytes): headers['Content-Type']='image/webp'
+              elif value is not None:
+                  headers['Content-Type']='application/json'
+                  value=json.dumps(value).encode()
+              req=urllib.request.Request('http://127.0.0.1:54321/'+path,headers=headers,data=value)
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  data=response.read()
+                  return data if response.headers.get_content_type().startswith('image/') else (json.loads(data) if data else {})
+          def login():
+              return api('auth/v1/token?grant_type=password',credentials)['access_token']
+          def second(token):
+              path='auth/v1/factors/'+factor['id']
+              challenge=api(path+'/challenge',{},token)
+              # RFC 6238, only for this temporary test account
+              tick=int(time.time()//30)
+              digest=hmac.new(secret,struct.pack('>Q',tick),hashlib.sha1).digest()
+              i=digest[-1]&15
+              code=(int.from_bytes(digest[i:i+4],'big')&0x7fffffff)%1000000
+              return api(path+'/verify',{'challenge_id':challenge['id'],'code':f'{code:06d}'},token)['access_token']
+          def restore_bucket():
+              api('storage/v1/bucket',bucket,priv)
+              for name,photo in files.items():
+                  api('storage/v1/object/product-images/'+name,photo,priv)
+          def fingerprint():
+              return [sql("select md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text,'[]')) from "+t+" t") for t in tables]
+          print('Starting source stack check')
+          prepare()
+          credentials={'email':'qa-recovery@example.invalid','password':secrets.token_urlsafe(30)+'!8bA'}
+          user=api('auth/v1/admin/users',dict(credentials,email_confirm=True),priv)
+          uid=str(uuid.UUID(user['id']))
+          token=login()
+          factor=api('auth/v1/factors',{'factor_type':'totp','friendly_name':'Ephemeral test'},token)
+          b32=factor['totp']['secret'].strip('=')
+          secret=base64.b32decode(b32+'='*(-len(b32)%8))
+          token=second(token)
+          when=int(time.time()//30)
+          print('PASS disposable Supabase user, password login and TOTP enrollment')
+          sql(f"insert into public.admin_users(user_id) values ('{uid}')")
+          sql("""insert into public.categories(slug,name_en,name_gu)
+                 select 'sample-'||i,'Stone '||i,'નમૂનો '||i from generate_series(1,5) i;
+                 insert into public.varieties(category_id,name_en) select id,name_en from public.categories order by slug limit 3;
+                 insert into public.customer_enquiries(customer_name,phone,material,length_ft,width_ft,quantity,area_sqft)
+                 values ('Restore check','0000000000','Marble',10,12,2,240);""")
+          bucket={'id':'product-images','name':'product-images','public':True,'file_size_limit':5242880,
+                  'allowed_mime_types':['image/jpeg','image/png','image/webp','image/avif']}
+          files={('categories/' if i<2 else 'varieties/')+str(uuid.uuid4())+'.webp':
+                 (root/'Shree-Hari-Marble-and-Granite/images'/f).read_bytes()
+                 for i,f in enumerate(['marble.webp','granite.webp','kota-stone.webp','rajsaman-marble.webp'])}
+          restore_bucket()
+          def getfiles():
+              return {k:api('storage/v1/object/public/product-images/'+k) for k in files}
+          copied=getfiles()
+          assert copied==files
+          files=copied
+          tables=['auth.users','auth.identities','auth.mfa_factors','public.admin_users','public.categories','public.varieties','public.customer_enquiries']
+          before=fingerprint()
+          dumps=[run('docker','exec',db,'pg_dump','-U','postgres','-d','postgres','--data-only','--no-owner','--no-acl','-t',t) for t in tables]
+          print('PASS snapshot for 7 tables plus 4 image payloads, no session tokens')
+          run(sb,'stop','--no-backup')
+          run(sb,'start','-x','realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor')
+          prepare()
+          assert all(sql('select count(*) from '+t)=='0' for t in tables+['storage.objects','storage.buckets','auth.sessions'])
+          print('PASS empty target, freshly migrated')
+          for t,d in zip(tables,dumps):
+              print('Restoring',t)
+              sql(d)
+          assert before==fingerprint()
+          assert sql('select count(*) from varieties v join categories c on c.id=v.category_id')=='3'
+          print('PASS identical data across 7 tables and all foreign keys')
+          restore_bucket()
+          assert getfiles()==files
+          assert sql('select count(*) from storage.objects')=='4'
+          print('PASS restored Storage bucket and 4 original test objects byte for byte')
+          rpc='rest/v1/rpc/search_customer_enquiries'
+          search={'search_term':'Restore','status_filter':'new','page_index':0}
+          token=login()
+          assert api(rpc,search,token)==[]
+          assert api('rest/v1/admin_users?select=user_id',key=token)==[]
+          print('PASS password login after restore, AAL1 cannot read protected data')
+          if int(time.time()//30)==when: time.sleep(31-time.time()%30)
+          token=second(token)
+          assert api('rest/v1/admin_users?select=user_id',key=token)==[{'user_id':uid}]
+          rows=api(rpc,search,token)
+          assert len(rows)==1 and rows[0]['area_sqft']==240 and rows[0]['quantity']==2
+          print('PASS restored MFA login, original admin membership, dashboard RPC and 240 sq ft calculation')
+          assert sql("select has_any_column_privilege('anon','public.customer_enquiries','insert')")=='f'
+          assert sql("select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and relrowsecurity")=='4'
+          print('PASS RLS on 4 application tables, direct anonymous insert disabled')
+          PY
